@@ -3,7 +3,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 
-OrderStatus = Literal["Pending", "Cluster Forming", "Driver Assigned", "In Transit", "Completed"]
+OrderStatus = Literal["Pending", "Cluster Forming", "Driver Assigned", "In Transit", "Completed", "Cancelled"]
 
 
 class BookingCreate(BaseModel):
@@ -23,6 +23,7 @@ class Booking(BookingCreate):
     pickup_time: str
     source: str = "Web Dashboard"
     language: str = "en"
+    transcript: str | None = None
     confidence: dict[str, int] | None = None
     review_required: bool = False
     driver_name: str | None = None

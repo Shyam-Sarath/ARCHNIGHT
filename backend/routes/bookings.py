@@ -70,6 +70,7 @@ def list_bookings():
                 language=row.get("language", "en"),
                 confidence=row.get("confidence", None),
                 review_required=row.get("review_required", False),
+                transcript=row.get("transcript", None),
                 driver_name=drv_name,
                 driver_phone=drv_phone,
                 vehicle_number=veh_num
@@ -145,6 +146,7 @@ def create_booking(payload: BookingCreate):
             language=row.get("language", "en"),
             confidence=row.get("confidence", None),
             review_required=row.get("review_required", False),
+            transcript=row.get("transcript", None),
             driver_name=drv_name,
             driver_phone=drv_phone,
             vehicle_number=veh_num
@@ -202,6 +204,7 @@ def update_booking(booking_id: str, payload: BookingCreate):
             language=row.get("language", "en"),
             confidence=row.get("confidence", None),
             review_required=row.get("review_required", False),
+            transcript=row.get("transcript", None),
             driver_name=drv_name,
             driver_phone=drv_phone,
             vehicle_number=veh_num
@@ -237,6 +240,7 @@ def update_booking_status(booking_id: str, payload: StatusUpdate):
             language=row.get("language", "en"),
             confidence=row.get("confidence", None),
             review_required=row.get("review_required", False),
+            transcript=row.get("transcript", None),
             driver_name=drv_name,
             driver_phone=drv_phone,
             vehicle_number=veh_num
@@ -244,5 +248,69 @@ def update_booking_status(booking_id: str, payload: StatusUpdate):
     except Exception as e:
         print(f"Error updating booking status: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/{booking_id}/reorder")
+def request_reorder(booking_id: str, farmer_name: str | None = None, phone: str | None = None):
+    from services.sms_service import sms_service
+    from database.seed_data import BOOKINGS
+    
+    # 1. Resolve farmer details
+    resolved_farmer_name = farmer_name
+    resolved_phone = phone
+    found = False
+    
+    if supabase_client:
+        try:
+            res = supabase_client.table("orders").select("*").eq("id", booking_id).execute()
+            if res.data:
+                booking = res.data[0]
+                if not resolved_farmer_name:
+                    resolved_farmer_name = booking.get("farmer_name")
+                if not resolved_phone:
+                    resolved_phone = booking.get("phone")
+                found = True
+        except Exception as e:
+            print(f"Error fetching booking for reorder: {e}")
+            
+    if not found or not resolved_phone:
+        # Fallback to local memory (BOOKINGS seed list)
+        for b in BOOKINGS:
+            if b.get("id") == booking_id:
+                if not resolved_farmer_name:
+                    resolved_farmer_name = b.get("farmer_name")
+                if not resolved_phone:
+                    resolved_phone = b.get("phone")
+                found = True
+                break
+                
+    if not resolved_phone:
+        raise HTTPException(status_code=404, detail="Booking or phone number not found")
+        
+    if not resolved_farmer_name:
+        resolved_farmer_name = "Farmer"
+        
+    # 2. Send SMS notification
+    sms_sent = sms_service.send_reorder_request_sms(resolved_farmer_name, resolved_phone, booking_id)
+    
+    # 3. Update the booking status to "Cancelled" and review_required to False
+    if supabase_client:
+        try:
+            supabase_client.table("orders").update({
+                "status": "Cancelled",
+                "review_required": False
+            }).eq("id", booking_id).execute()
+        except Exception as e:
+            print(f"Error updating booking status for reorder: {e}")
+    else:
+        # Update local memory
+        for b in BOOKINGS:
+            if b.get("id") == booking_id:
+                b["status"] = "Cancelled"
+                b["review_required"] = False
+                break
+                
+    return {"success": sms_sent, "message": "Re-order request sent and order cancelled"}
+
 
 

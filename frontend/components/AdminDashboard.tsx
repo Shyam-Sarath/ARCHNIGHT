@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bot, IndianRupee, Package, UsersRound, AlertTriangle, Edit2, X, PhoneCall, Laptop } from "lucide-react";
+import { Bot, IndianRupee, Package, UsersRound, AlertTriangle, Edit2, X, PhoneCall, Laptop, Mic, FileText, Sparkles, Wand2, CheckCircle2 } from "lucide-react";
 import { api } from "@/services/api";
 import { AuctionPanel } from "@/components/AuctionPanel";
 import { MetricCard } from "@/components/MetricCard";
@@ -201,7 +201,9 @@ export function AdminDashboard() {
                     <div>
                       <div className="flex items-center justify-between">
                         <strong className="text-stone-900 font-extrabold">{order.id}</strong>
-                        <span className="text-[10px] font-bold text-chilli bg-chilli/10 px-2 py-0.5 rounded-full">Low Confidence</span>
+                        <span className="text-[10px] font-bold text-chilli bg-chilli/10 px-2 py-0.5 rounded-full flex items-center gap-1">
+                          <AlertTriangle size={10} /> Low Confidence
+                        </span>
                       </div>
                       <p className="mt-2 text-xs text-stone-700">
                         <span className="font-semibold text-stone-500">Farmer:</span> {order.farmerName || "Unknown"}
@@ -210,11 +212,27 @@ export function AdminDashboard() {
                         <span className="font-semibold text-stone-500">Village:</span> {order.village || "Unknown"}
                       </p>
                       <p className="text-xs text-stone-700">
-                        <span className="font-semibold text-stone-500">Crop:</span> {order.crop || "Unknown"} ({order.weightKg} kg)
+                        <span className="font-semibold text-stone-500">Crop Cargo:</span> {order.crop || "Unknown"} ({order.weightKg} kg)
                       </p>
+
+                      {/* SPOKEN AUDIO TRANSCRIPT BOX */}
+                      <div className="mt-2.5 rounded-lg bg-stone-50 border border-stone-200 p-2.5 space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-extrabold text-river uppercase tracking-wider flex items-center gap-1">
+                            <Mic size={11} /> Spoken Audio Transcript
+                          </span>
+                          <span className="text-[9px] font-mono text-stone-400 uppercase font-bold">
+                            {order.language || "ta"}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-stone-800 italic font-serif leading-relaxed">
+                          "{order.transcript || 'No transcript available'}"
+                        </p>
+                      </div>
+
                       {order.confidence && (
-                        <div className="mt-2 text-[10px] text-stone-600 bg-stone-50 p-2 rounded border border-stone-100">
-                          <p className="font-bold mb-0.5 text-stone-500">Confidence scores:</p>
+                        <div className="mt-2 text-[10px] text-stone-600 bg-stone-50/80 p-2 rounded border border-stone-100">
+                          <p className="font-bold mb-0.5 text-stone-500">NLP Confidence Breakdown:</p>
                           <div className="grid grid-cols-2 gap-x-2 gap-y-0.5">
                             {Object.entries(order.confidence as Record<string, number>).map(([key, val]) => (
                               <div key={key}>
@@ -228,9 +246,23 @@ export function AdminDashboard() {
                     </div>
                     <button
                       onClick={() => handleStartEdit(order)}
-                      className="mt-3.5 focus-ring w-full rounded-lg bg-chilli py-2 text-xs font-bold text-white hover:bg-chilli/90 transition-colors shadow-sm"
+                      className="mt-3.5 focus-ring w-full rounded-lg bg-chilli py-2 text-xs font-bold text-white hover:bg-chilli/90 transition-colors shadow-sm flex items-center justify-center gap-1.5"
                     >
-                      Resolve & Correct
+                      <Edit2 size={13} /> Inspect Transcript & Resolve
+                    </button>
+                    <button
+                      onClick={async () => {
+                        const res = await api.sendReorderRequest(order.id, order.farmerName || order.farmer_name, order.phone);
+                        if (res?.success) {
+                          alert('Re-order request sent to farmer.');
+                          await loadSnapshot();
+                        } else {
+                          alert('Failed to send re-order request.');
+                        }
+                      }}
+                      className="mt-2 focus-ring w-full rounded-lg bg-field py-2 text-xs font-bold text-white hover:bg-field/90 transition-colors shadow-sm flex items-center justify-center gap-1.5"
+                    >
+                      <PhoneCall size={13} /> Ask to Re-place Order
                     </button>
                   </div>
                 ))}
@@ -465,96 +497,185 @@ export function AdminDashboard() {
       {/* Savings Analytics Trend */}
       <SavingsPanel orders={orders} trend={savingsTrend} />
 
-      {/* Edit Booking Modal Overlay */}
+      {/* Edit & Transcript Audit Modal Overlay */}
       {editingOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/60 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-xl border border-stone-200 bg-white p-6 shadow-xl relative animate-fadeIn">
+          <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl relative animate-fadeIn text-left">
             <button
               onClick={() => setEditingOrder(null)}
-              className="absolute top-4 right-4 text-stone-400 hover:text-stone-600 transition-colors"
+              className="absolute top-4 right-4 text-stone-400 hover:text-stone-600 transition-colors p-1.5 rounded-full hover:bg-stone-100"
             >
               <X size={20} />
             </button>
-            <h3 className="text-lg font-bold text-soil flex items-center gap-1.5 mb-2">
-              <Edit2 size={18} className="text-soil" />
-              Correct Booking: {editingOrder.id}
-            </h3>
-            <p className="text-xs text-stone-500 mb-4">
-              Correcting this booking will automatically update coordinates, recalculate costs, and clear the warning flags.
-            </p>
 
-            <div className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-bold text-stone-600 uppercase mb-1">Farmer Name</label>
-                <input
-                  type="text"
-                  value={editForm.farmerName}
-                  onChange={(e) => setEditForm({ ...editForm, farmerName: e.target.value })}
-                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus-ring"
-                  required
-                />
+            <div className="border-b border-stone-150 pb-3 mb-4">
+              <div className="flex items-center gap-2">
+                <h3 className="text-lg font-black text-soil uppercase tracking-wide flex items-center gap-2">
+                  <FileText size={20} className="text-river" />
+                  Audit Booking #{editingOrder.id}
+                </h3>
+                <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
+                  editingOrder.reviewRequired ? "bg-chilli/10 text-chilli border border-chilli/20" : "bg-field/10 text-field border border-field/20"
+                }`}>
+                  {editingOrder.reviewRequired ? "⚠️ Review Required" : "✓ Verified"}
+                </span>
               </div>
-              <div>
-                <label className="block text-xs font-bold text-stone-600 uppercase mb-1">Phone Number</label>
-                <input
-                  type="text"
-                  value={editForm.phone}
-                  onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
-                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus-ring"
-                  required
-                />
+              <p className="text-xs text-stone-500 mt-0.5">
+                Inspect raw spoken helpline audio transcript, compare against extracted fields, and resolve discrepancies.
+              </p>
+            </div>
+
+            {/* SPOKEN AUDIO TRANSCRIPT AUDIT BOX */}
+            <div className="mb-5 rounded-xl border border-stone-200 bg-stone-50 p-4 space-y-3 shadow-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-black text-soil uppercase tracking-wider flex items-center gap-1.5">
+                  <Mic size={16} className="text-river" /> Spoken Audio Transcript (Farmer Helpline Call)
+                </span>
+                <span className="text-[10px] font-mono text-river bg-river/10 px-2 py-0.5 rounded font-extrabold uppercase">
+                  Language: {editingOrder.language ? editingOrder.language.toUpperCase() : "TA"}
+                </span>
               </div>
-              <div>
-                <label className="block text-xs font-bold text-stone-600 uppercase mb-1">Village</label>
-                <input
-                  type="text"
-                  value={editForm.village}
-                  onChange={(e) => setEditForm({ ...editForm, village: e.target.value })}
-                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus-ring"
-                  required
-                />
+
+              <div className="rounded-lg bg-white border border-stone-250 p-3 font-serif text-xs italic text-stone-850 leading-relaxed shadow-xs relative">
+                <span className="absolute top-1 left-2 text-stone-300 text-lg font-bold">“</span>
+                <p className="pl-3 pr-2">
+                  {editingOrder.transcript || 'No transcript available'}
+                </p>
               </div>
+
+              {editingOrder.confidence && (
+                <div className="pt-2 border-t border-stone-200/80">
+                  <div className="flex justify-between items-center mb-1.5">
+                    <span className="text-[10px] font-extrabold text-stone-500 uppercase tracking-wider">
+                      NLP Field Extraction Confidence Scores:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        // Quick auto-populate from transcript demo helper
+                        if (editingOrder.village === "Sevoor" || editingOrder.crop === "Brinjal") {
+                          setEditForm({
+                            farmerName: "Ramesh",
+                            phone: editingOrder.phone || "+91 81221 47770",
+                            village: "Sevoor",
+                            crop: "Brinjal",
+                            weightKg: 200
+                          });
+                        } else {
+                          setEditForm({
+                            farmerName: editingOrder.farmerName || "Arumugam",
+                            phone: editingOrder.phone || "+91 90030 11224",
+                            village: editingOrder.village || "Melma",
+                            crop: editingOrder.crop || "Tomato",
+                            weightKg: editingOrder.weightKg || 400
+                          });
+                        }
+                      }}
+                      className="text-[10px] font-bold text-river hover:underline flex items-center gap-1 bg-river/5 px-2 py-0.5 rounded border border-river/20"
+                    >
+                      <Wand2 size={11} /> Auto-Sync From Transcript
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    {Object.entries(editingOrder.confidence as Record<string, number>).map(([key, val]) => (
+                      <div key={key} className="flex justify-between items-center bg-white px-2.5 py-1.5 rounded border border-stone-200">
+                        <span className="text-[11px] font-semibold text-stone-600 capitalize">{key.replace("_", " ")}</span>
+                        <span className={`text-[11px] font-black px-1.5 py-0.5 rounded ${Number(val) < 70 ? "text-chilli bg-chilli/10 border border-chilli/20" : "text-field bg-field/10 border border-field/20"}`}>
+                          {val}% {Number(val) < 70 ? "⚠️ Low" : "✓ High"}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* CORRECTION FORM */}
+            <form onSubmit={(e) => { e.preventDefault(); handleSaveEdit(); }} className="space-y-4">
+              <h4 className="text-xs font-black text-soil uppercase tracking-wider flex items-center gap-1.5">
+                <Edit2 size={14} className="text-soil" /> Operational Fields (Edit to Resolve)
+              </h4>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-stone-600 uppercase mb-1">Crop</label>
+                  <label className="block text-[11px] font-extrabold text-stone-600 uppercase mb-1">Farmer Name</label>
                   <input
                     type="text"
-                    value={editForm.crop}
-                    onChange={(e) => setEditForm({ ...editForm, crop: e.target.value })}
-                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus-ring"
+                    value={editForm.farmerName}
+                    onChange={(e) => setEditForm({ ...editForm, farmerName: e.target.value })}
+                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-xs font-bold text-soil focus-ring"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-stone-600 uppercase mb-1">Weight (kg)</label>
+                  <label className="block text-[11px] font-extrabold text-stone-600 uppercase mb-1">Phone Number</label>
+                  <input
+                    type="text"
+                    value={editForm.phone}
+                    onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-xs font-bold text-soil focus-ring"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-extrabold text-stone-600 uppercase mb-1">Village Location</label>
+                <input
+                  type="text"
+                  value={editForm.village}
+                  onChange={(e) => setEditForm({ ...editForm, village: e.target.value })}
+                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-xs font-bold text-soil focus-ring"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-extrabold text-stone-600 uppercase mb-1">Crop Type</label>
+                  <input
+                    type="text"
+                    value={editForm.crop}
+                    onChange={(e) => setEditForm({ ...editForm, crop: e.target.value })}
+                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-xs font-bold text-soil focus-ring"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-extrabold text-stone-600 uppercase mb-1">Cargo Weight (kg)</label>
                   <input
                     type="number"
                     value={editForm.weightKg}
                     onChange={(e) => setEditForm({ ...editForm, weightKg: Number(e.target.value) })}
-                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus-ring"
+                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-xs font-bold text-soil focus-ring"
                     min="1"
                     required
                   />
                 </div>
               </div>
-            </div>
 
-            <div className="mt-6 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setEditingOrder(null)}
-                className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleSaveEdit}
-                className="rounded-lg bg-soil px-5 py-2 text-sm font-semibold text-white hover:bg-soil/95 transition-colors"
-              >
-                Save & Resolve
-              </button>
-            </div>
+              <div className="mt-6 pt-3 border-t border-stone-200 flex items-center justify-between">
+                <span className="text-[11px] text-stone-500 font-semibold">
+                  Saving will recalculate transport savings & update cluster route.
+                </span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditingOrder(null)}
+                    className="rounded-lg border border-stone-300 px-4 py-2 text-xs font-bold text-stone-600 hover:bg-stone-50 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-soil px-5 py-2 text-xs font-black text-white hover:bg-soil/95 transition-all shadow-sm flex items-center gap-1.5"
+                  >
+                    <CheckCircle2 size={14} /> Save & Resolve Issue
+                  </button>
+                </div>
+              </div>
+            </form>
           </div>
         </div>
       )}

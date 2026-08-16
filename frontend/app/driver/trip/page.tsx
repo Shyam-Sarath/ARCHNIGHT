@@ -21,7 +21,8 @@ import {
   CheckCircle2,
   Calendar,
   Sparkles,
-  ShieldAlert
+  ShieldAlert,
+  Settings
 } from "lucide-react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
@@ -302,6 +303,9 @@ export default function DriverTripPage() {
             </Link>
             <Link href="/driver/trip" className="flex items-center gap-2.5 bg-soil/5 text-soil p-2.5 rounded-lg border border-soil/10">
               <MapPin size={17} /> Active Journey Map
+            </Link>
+            <Link href="/driver/settings" className="flex items-center gap-2.5 hover:bg-stone-50 p-2.5 rounded-lg hover:text-soil transition-all">
+              <Settings size={17} /> Account Settings
             </Link>
           </nav>
 

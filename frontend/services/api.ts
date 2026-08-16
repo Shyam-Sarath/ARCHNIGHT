@@ -40,6 +40,7 @@ export const api = {
       pickupTime: o.pickup_time || o.pickupTime || "Awaiting cluster",
       source: o.source || "Web Dashboard",
       language: o.language || "en",
+      transcript: o.transcript,
       confidence: o.confidence || null,
       reviewRequired: o.review_required || o.reviewRequired || false,
       driverName: o.driver_name || o.driverName || null,
@@ -52,9 +53,11 @@ export const api = {
     return raw.map(d => ({
       id: d.id,
       name: d.name,
+      email: d.email || `${(d.name || "driver").toLowerCase().replace(/\s+/g, "")}@krishibundle.org`,
       phone: d.phone,
       vehicleNumber: d.vehicle_number || d.vehicleNumber,
       vehicleType: d.vehicle_type || d.vehicleType,
+      loadCapacity: d.load_capacity || d.loadCapacity || 1500,
       licenseNumber: d.license_number || d.licenseNumber,
       reliabilityScore: d.reliability_score || d.reliabilityScore
     }));
@@ -103,6 +106,7 @@ export const api = {
         pickupTime: o.pickup_time || o.pickupTime || "Awaiting cluster",
         source: o.source || "Web Dashboard",
         language: o.language || "en",
+        transcript: o.transcript,
         confidence: o.confidence || null,
         reviewRequired: o.review_required || o.reviewRequired || false,
         driverName: o.driver_name || o.driverName || null,
@@ -387,6 +391,34 @@ export const api = {
         }
       };
     }
+  },
+  updateDriverLocation: async (driverId: string, lat: number, lon: number) => {
+    return request<any>(`/api/drivers/${driverId}/location`, { success: true }, {
+      method: "POST",
+      body: JSON.stringify({ latitude: lat, longitude: lon })
+    });
+  },
+  sendReorderRequest: async (orderId: string, farmerName: string, phone: string) => {
+    const query = new URLSearchParams({
+      farmer_name: farmerName,
+      phone: phone
+    }).toString();
+    return request<any>(`/api/bookings/${orderId}/reorder?${query}`, { success: false }, {
+      method: "POST"
+    });
   }
 };
+
+export function getDistanceInKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371; // Earth radius in kilometers
+  const dLat = (lat2 - lat1) * (Math.PI / 180);
+  const dLon = (lon2 - lon1) * (Math.PI / 180);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * (Math.PI / 180)) * Math.cos(lat2 * (Math.PI / 180)) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return Math.round(R * c * 10) / 10; // Round to 1 decimal place
+}
+
 

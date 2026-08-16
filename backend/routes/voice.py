@@ -44,7 +44,7 @@ async def upload_voice(
     confidence = extraction_result.confidence
     review_required = any(int(value) < 70 for value in confidence.values())
 
-    booking_row = _build_booking_row(extracted, confidence, language, review_required)
+    booking_row = _build_booking_row(extracted, confidence, language, review_required, transcript)
     saved_booking = _save_booking(booking_row)
 
     return {
@@ -98,7 +98,7 @@ async def _resolve_transcript(
     return "Hello, I am Suresh from Athur village. I want to transport 350 kilograms of tomatoes."
 
 
-def _build_booking_row(extracted: dict, confidence: dict, language: str, review_required: bool) -> dict:
+def _build_booking_row(extracted: dict, confidence: dict, language: str, review_required: bool, transcript: str) -> dict:
     weight = int(extracted.get("weight") or 0)
     if weight <= 0:
         weight = 400
@@ -121,6 +121,7 @@ def _build_booking_row(extracted: dict, confidence: dict, language: str, review_
         "language": language,
         "confidence": confidence,
         "review_required": review_required,
+        "transcript": transcript,
     }
 
 
