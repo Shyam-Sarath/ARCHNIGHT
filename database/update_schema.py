@@ -1,11 +1,11 @@
 import psycopg2
 
 def update_schema():
-    host = "db.zufwhvweywjubyvbeeza.supabase.co"
+    host = "db.nsrzxamkqeunugowbezz.supabase.co"
     port = 5432
     database = "postgres"
     user = "postgres"
-    password = r"M45%/Dv*cbi%?93"
+    password = r"Aigitech@61"
 
     print("Connecting to database for schema update...")
     try:

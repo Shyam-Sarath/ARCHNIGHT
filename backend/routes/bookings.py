@@ -1,10 +1,48 @@
 from fastapi import APIRouter, HTTPException
 
 from database.db import supabase_client
-from models.schemas import Booking, BookingCreate
+from models.schemas import Booking, BookingCreate, StatusUpdate
 from services.notification_service import booking_confirmation
 
 router = APIRouter()
+
+
+def _get_driver_details(order_id: str):
+    if not supabase_client:
+        return None, None, None
+    try:
+        # Find bundle_id for this order
+        bo_res = supabase_client.table("bundle_orders").select("bundle_id").eq("order_id", order_id).execute()
+        if not bo_res.data:
+            return None, None, None
+        
+        bundle_id = bo_res.data[0]["bundle_id"]
+        
+        # Find accepted bid for this bundle
+        bid_res = supabase_client.table("bids").select("driver_name, vehicle, driver_id").eq("bundle_id", bundle_id).eq("status", "Accepted").execute()
+        if not bid_res.data:
+            return None, None, None
+            
+        bid = bid_res.data[0]
+        driver_name = bid.get("driver_name")
+        vehicle_number = bid.get("vehicle")
+        driver_phone = None
+        
+        if bid.get("driver_id"):
+            driver_res = supabase_client.table("drivers").select("vehicle_number, user_id").eq("id", bid["driver_id"]).execute()
+            if driver_res.data:
+                drv = driver_res.data[0]
+                if drv.get("vehicle_number"):
+                    vehicle_number = drv["vehicle_number"]
+                
+                user_res = supabase_client.table("users").select("phone").eq("id", drv["user_id"]).execute()
+                if user_res.data:
+                    driver_phone = user_res.data[0]["phone"]
+                    
+        return driver_name, driver_phone, vehicle_number
+    except Exception as e:
+        print(f"Error getting driver details for order {order_id}: {e}")
+        return None, None, None
 
 
 @router.get("", response_model=list[Booking])
@@ -15,6 +53,7 @@ def list_bookings():
         response = supabase_client.table("orders").select("*").order("created_at", desc=True).execute()
         bookings = []
         for row in response.data:
+            drv_name, drv_phone, veh_num = _get_driver_details(row["id"])
             bookings.append(Booking(
                 id=row["id"],
                 farmer_name=row["farmer_name"],
@@ -30,7 +69,10 @@ def list_bookings():
                 source=row.get("source", "Web Dashboard"),
                 language=row.get("language", "en"),
                 confidence=row.get("confidence", None),
-                review_required=row.get("review_required", False)
+                review_required=row.get("review_required", False),
+                driver_name=drv_name,
+                driver_phone=drv_phone,
+                vehicle_number=veh_num
             ))
         return bookings
     except Exception as e:
@@ -86,6 +128,7 @@ def create_booking(payload: BookingCreate):
         booking_confirmation(payload, booking_id)
         
         row = insert_response.data[0]
+        drv_name, drv_phone, veh_num = _get_driver_details(row["id"])
         return Booking(
             id=row["id"],
             farmer_name=row["farmer_name"],
@@ -101,7 +144,10 @@ def create_booking(payload: BookingCreate):
             source=row.get("source", "Web Dashboard"),
             language=row.get("language", "en"),
             confidence=row.get("confidence", None),
-            review_required=row.get("review_required", False)
+            review_required=row.get("review_required", False),
+            driver_name=drv_name,
+            driver_phone=drv_phone,
+            vehicle_number=veh_num
         )
     except Exception as e:
         print(f"Error creating booking in Supabase: {e}")
@@ -139,6 +185,7 @@ def update_booking(booking_id: str, payload: BookingCreate):
             raise HTTPException(status_code=400, detail="Failed to update booking")
             
         row = response.data[0]
+        drv_name, drv_phone, veh_num = _get_driver_details(row["id"])
         return Booking(
             id=row["id"],
             farmer_name=row["farmer_name"],
@@ -154,10 +201,48 @@ def update_booking(booking_id: str, payload: BookingCreate):
             source=row.get("source", "Web Dashboard"),
             language=row.get("language", "en"),
             confidence=row.get("confidence", None),
-            review_required=row.get("review_required", False)
+            review_required=row.get("review_required", False),
+            driver_name=drv_name,
+            driver_phone=drv_phone,
+            vehicle_number=veh_num
         )
     except Exception as e:
         print(f"Error updating booking: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.put("/{booking_id}/status", response_model=Booking)
+def update_booking_status(booking_id: str, payload: StatusUpdate):
+    if not supabase_client:
+        raise HTTPException(status_code=500, detail="Database client not configured")
+    try:
+        response = supabase_client.table("orders").update({"status": payload.status}).eq("id", booking_id).execute()
+        if not response.data:
+            raise HTTPException(status_code=404, detail="Booking not found")
+        row = response.data[0]
+        drv_name, drv_phone, veh_num = _get_driver_details(row["id"])
+        return Booking(
+            id=row["id"],
+            farmer_name=row["farmer_name"],
+            phone=row["phone"],
+            village=row["village"],
+            crop=row["crop"],
+            weight_kg=row["weight_kg"],
+            destination=row["destination"],
+            status=row["status"],
+            individual_cost=row["individual_cost"],
+            shared_cost=row["shared_cost"],
+            pickup_time=row["pickup_time"] or "Awaiting cluster",
+            source=row.get("source", "Web Dashboard"),
+            language=row.get("language", "en"),
+            confidence=row.get("confidence", None),
+            review_required=row.get("review_required", False),
+            driver_name=drv_name,
+            driver_phone=drv_phone,
+            vehicle_number=veh_num
+        )
+    except Exception as e:
+        print(f"Error updating booking status: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 

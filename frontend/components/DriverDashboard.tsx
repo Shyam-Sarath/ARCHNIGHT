@@ -6,11 +6,21 @@ import { api } from "@/services/api";
 import type { Bid, Driver, FarmerOrder } from "@/types";
 import { StatusPill } from "@/components/StatusPill";
 
-export function DriverDashboard() {
+export function DriverDashboard({ user }: { user?: { id?: string; name?: string; phone?: string } } = {}) {
   const [bids, setBids] = useState<Bid[]>([]);
   const [orders, setOrders] = useState<FarmerOrder[]>([]);
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [loading, setLoading] = useState(true);
+  const [savingDriver, setSavingDriver] = useState(false);
+  const [driverSavedMsg, setDriverSavedMsg] = useState("");
+
+  const [driverForm, setDriverForm] = useState({
+    name: user?.name || "",
+    phone: user?.phone || "",
+    vehicleNumber: "",
+    licenseNumber: "",
+    vehicleType: "Tata Ace"
+  });
 
   async function loadData() {
     try {
@@ -22,6 +32,19 @@ export function DriverDashboard() {
       setBids(fetchedBids);
       setOrders(fetchedOrders);
       setDrivers(fetchedDrivers);
+
+      if (user?.name && fetchedDrivers.length > 0) {
+        const found = fetchedDrivers.find(d => d.name === user.name || d.phone === user.phone);
+        if (found) {
+          setDriverForm({
+            name: found.name,
+            phone: found.phone,
+            vehicleNumber: found.vehicleNumber || "",
+            licenseNumber: found.licenseNumber || "",
+            vehicleType: found.vehicleType || "Tata Ace"
+          });
+        }
+      }
     } catch (err) {
       console.error(err);
     } finally {
@@ -33,11 +56,40 @@ export function DriverDashboard() {
     loadData();
   }, []);
 
+  async function handleSaveDriverProfile() {
+    const targetUserId = user?.id || "demo-driver-id";
+    setSavingDriver(true);
+    setDriverSavedMsg("");
+    try {
+      const updated = await api.updateDriverProfile(targetUserId, driverForm);
+      if (updated) {
+        setDriverSavedMsg("Driver profile saved successfully!");
+        loadData();
+      }
+    } catch (err) {
+      console.error(err);
+      setDriverSavedMsg("Failed to save driver profile.");
+    } finally {
+      setSavingDriver(false);
+    }
+  }
+
+  async function handleStatusChange(bookingId: string, status: "In Transit" | "Completed") {
+    try {
+      const updated = await api.updateBookingStatus(bookingId, status);
+      if (updated) {
+        setOrders(orders.map(o => o.id === bookingId ? { ...o, status } : o));
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
   async function submitBid(formData: FormData) {
     const amount = Number(formData.get("bid") || 4500);
     const payload = {
-      driver_name: "Your Vehicle",
-      vehicle: "Mini Truck",
+      driver_name: driverForm.name || user?.name || "Your Vehicle",
+      vehicle: driverForm.vehicleType || "Mini Truck",
       amount,
       reliability_score: 90
     };
@@ -62,18 +114,51 @@ export function DriverDashboard() {
           <Truck className="text-field" size={24} />
         </div>
         <div className="mt-4 grid gap-3">
-          {["Name", "Phone Number", "Vehicle Number", "Driving License Number"].map((label) => (
-            <input className="focus-ring rounded-lg border border-stone-300 px-3 py-2" key={label} placeholder={label} />
-          ))}
-          <select className="focus-ring rounded-lg border border-stone-300 px-3 py-2" defaultValue="Tata Ace">
+          <input
+            className="focus-ring rounded-lg border border-stone-300 px-3 py-2 text-sm"
+            placeholder="Name"
+            value={driverForm.name}
+            onChange={(e) => setDriverForm({ ...driverForm, name: e.target.value })}
+          />
+          <input
+            className="focus-ring rounded-lg border border-stone-300 px-3 py-2 text-sm"
+            placeholder="Phone Number"
+            value={driverForm.phone}
+            onChange={(e) => setDriverForm({ ...driverForm, phone: e.target.value })}
+          />
+          <input
+            className="focus-ring rounded-lg border border-stone-300 px-3 py-2 text-sm"
+            placeholder="Vehicle Number"
+            value={driverForm.vehicleNumber}
+            onChange={(e) => setDriverForm({ ...driverForm, vehicleNumber: e.target.value })}
+          />
+          <input
+            className="focus-ring rounded-lg border border-stone-300 px-3 py-2 text-sm"
+            placeholder="Driving License Number"
+            value={driverForm.licenseNumber}
+            onChange={(e) => setDriverForm({ ...driverForm, licenseNumber: e.target.value })}
+          />
+          <select
+            className="focus-ring rounded-lg border border-stone-300 px-3 py-2 text-sm"
+            value={driverForm.vehicleType}
+            onChange={(e) => setDriverForm({ ...driverForm, vehicleType: e.target.value })}
+          >
             {["Tata Ace", "Mahindra Bolero Pickup", "Ashok Leyland Dost", "Mini Truck", "Other"].map((vehicle) => (
-              <option key={vehicle}>{vehicle}</option>
+              <option key={vehicle} value={vehicle}>{vehicle}</option>
             ))}
           </select>
-          <button className="focus-ring inline-flex items-center justify-center gap-2 rounded-lg bg-field px-4 py-2 font-semibold text-white" type="button">
+          <button
+            onClick={handleSaveDriverProfile}
+            disabled={savingDriver}
+            className="focus-ring inline-flex items-center justify-center gap-2 rounded-lg bg-field px-4 py-2 font-semibold text-white hover:bg-field/90 transition-colors disabled:opacity-50"
+            type="button"
+          >
             <ClipboardCheck size={18} />
-            Save Vehicle
+            {savingDriver ? "Saving..." : "Save Vehicle"}
           </button>
+          {driverSavedMsg && (
+            <p className="text-xs font-bold text-field text-center mt-1">{driverSavedMsg}</p>
+          )}
         </div>
       </section>
 
@@ -148,13 +233,29 @@ export function DriverDashboard() {
       <section className="rounded-lg border border-stone-200 bg-white p-5 shadow-panel xl:col-span-2">
         <h2 className="text-lg font-bold text-soil">Active Trips</h2>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
-          {drivers.map((driver) => (
-            <div className="rounded-lg border border-stone-200 p-4" key={driver.id}>
-              <p className="font-bold text-soil">{driver.name}</p>
-              <p className="mt-1 text-sm text-stone-600">{driver.vehicleType} / {driver.vehicleNumber}</p>
+          {orders.map((order) => (
+            <div className="rounded-lg border border-stone-200 p-4 flex flex-col justify-between" key={order.id}>
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-soil">{order.id}</span>
+                  <StatusPill status={order.status} />
+                </div>
+                <p className="mt-1 text-sm text-stone-600">Farmer: {order.farmerName} ({order.village})</p>
+                <p className="text-xs text-stone-500">Crop: {order.crop} - {order.weightKg} kg</p>
+              </div>
               <div className="mt-4 flex gap-3">
-                <button className="focus-ring rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold">Picked Up</button>
-                <button className="focus-ring rounded-lg bg-field px-4 py-2 text-sm font-semibold text-white">Delivered</button>
+                <button
+                  onClick={() => handleStatusChange(order.id, "In Transit")}
+                  className={`focus-ring rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold hover:bg-stone-50 transition-colors ${order.status === "In Transit" ? "bg-river/10 border-river text-river" : ""}`}
+                >
+                  Picked Up
+                </button>
+                <button
+                  onClick={() => handleStatusChange(order.id, "Completed")}
+                  className={`focus-ring rounded-lg bg-field px-4 py-2 text-sm font-semibold text-white hover:bg-field/90 transition-colors ${order.status === "Completed" ? "opacity-50" : ""}`}
+                >
+                  Delivered
+                </button>
               </div>
             </div>
           ))}

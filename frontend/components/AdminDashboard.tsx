@@ -163,6 +163,17 @@ export function AdminDashboard() {
   const isWeightParsed = (extConfidence.weight || 0) >= 70;
   const isAboveThreshold = avgTrustScore >= 70;
 
+  async function handleAcceptBid(bidId: string) {
+    try {
+      const accepted = await api.acceptBid(bidId);
+      if (accepted) {
+        await loadSnapshot();
+      }
+    } catch (err) {
+      console.error("Error accepting bid:", err);
+    }
+  }
+
   return (
     <div className="space-y-5">
       {/* Metrics Section */}
@@ -411,7 +422,7 @@ export function AdminDashboard() {
       <div className="grid gap-5 xl:grid-cols-[1fr_0.9fr]">
         <TacticalMap orders={orders} />
         <div className="space-y-5 flex flex-col justify-between">
-          <AuctionPanel bids={bids} />
+          <AuctionPanel bids={bids} onAcceptBid={handleAcceptBid} />
           
           {/* FEATURE 4: Live Operations Timeline Card */}
           <section className="rounded-lg border border-stone-200 bg-white p-5 shadow-panel flex-1">

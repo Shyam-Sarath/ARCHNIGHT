@@ -9,7 +9,7 @@ import { StatusPill } from "@/components/StatusPill";
 import { VoiceCallSimulator } from "@/components/VoiceCallSimulator";
 import { SavingsPanel } from "@/components/SavingsPanel";
 
-export function FarmerDashboard() {
+export function FarmerDashboard({ user }: { user?: { name?: string; phone?: string; village?: string } } = {}) {
   const [orders, setOrders] = useState<FarmerOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -32,11 +32,11 @@ export function FarmerDashboard() {
   async function addBooking(formData: FormData) {
     const crop = String(formData.get("crop") || "Tomato");
     const weight = Number(formData.get("weight") || 150);
-    const village = String(formData.get("village") || "New Village");
+    const village = String(formData.get("village") || user?.village || "New Village");
     
     const payload = {
-      farmer_name: "Demo Farmer",
-      phone: "+91 90000 00000",
+      farmer_name: user?.name || "Demo Farmer",
+      phone: user?.phone || "+91 90000 00000",
       village,
       crop,
       weight_kg: weight,
@@ -73,7 +73,7 @@ export function FarmerDashboard() {
           <form action={addBooking} className="mt-4 grid gap-3 sm:grid-cols-4">
             <input className="focus-ring rounded-lg border border-stone-300 px-3 py-2" name="crop" placeholder="Crop Type" required />
             <input className="focus-ring rounded-lg border border-stone-300 px-3 py-2" min="1" name="weight" placeholder="Weight kg" type="number" required />
-            <input className="focus-ring rounded-lg border border-stone-300 px-3 py-2" name="village" placeholder="Location" required />
+            <input className="focus-ring rounded-lg border border-stone-300 px-3 py-2" defaultValue={user?.village || ""} name="village" placeholder="Location" required />
             <button className="focus-ring inline-flex items-center justify-center gap-2 rounded-lg bg-field px-4 py-2 font-semibold text-white" type="submit">
               <CheckCircle2 size={18} />
               Submit
@@ -127,15 +127,15 @@ export function FarmerDashboard() {
             <div className="mt-4 space-y-3 text-sm">
               <p className="flex items-center justify-between rounded-lg bg-stone-50 p-3">
                 <span className="inline-flex items-center gap-2 text-stone-600"><Truck size={17} /> Driver</span>
-                <strong>Kannan</strong>
+                <strong>{assignedOrder.driverName || "Kannan"}</strong>
               </p>
               <p className="flex items-center justify-between rounded-lg bg-stone-50 p-3">
                 <span className="text-stone-600">Phone</span>
-                <strong>+91 98844 77882</strong>
+                <strong>{assignedOrder.driverPhone || "+91 98844 77882"}</strong>
               </p>
               <p className="flex items-center justify-between rounded-lg bg-stone-50 p-3">
                 <span className="text-stone-600">Vehicle</span>
-                <strong>TN 11 AB 4472</strong>
+                <strong>{assignedOrder.vehicleNumber || "TN 11 AB 4472"}</strong>
               </p>
               <p className="flex items-center justify-between rounded-lg bg-stone-50 p-3">
                 <span className="inline-flex items-center gap-2 text-stone-600"><CalendarClock size={17} /> Pickup</span>

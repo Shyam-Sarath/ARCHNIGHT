@@ -21,9 +21,24 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      // Clean phone number format for email mapping
-      const cleanPhone = phone.replace(/\s+/g, "").replace(/\+/g, "");
-      const email = `kb${cleanPhone}@krishibundle.com`;
+      let email = "";
+      if (phone.includes("@")) {
+        email = phone.trim();
+      } else {
+        // Look up email in public users table using phone number
+        const cleanPhone = phone.replace(/\s+/g, "").replace(/\+/g, "");
+        const { data: userData } = await supabase
+          .from("users")
+          .select("email")
+          .eq("phone", phone.trim())
+          .maybeSingle();
+
+        if (userData && userData.email) {
+          email = userData.email;
+        } else {
+          email = `kb${cleanPhone}@gmail.com`; // Fallback for old/seeded demo users
+        }
+      }
 
       const { data: { session }, error: authError } = await supabase.auth.signInWithPassword({
         email,
@@ -31,7 +46,7 @@ export default function LoginPage() {
       });
 
       if (authError || !session) {
-        setErrorMsg("Invalid phone number or password.");
+        setErrorMsg("Invalid credentials or password.");
         setLoading(false);
         return;
       }
@@ -115,7 +130,7 @@ export default function LoginPage() {
     const mockSession = {
       user: {
         id: mockUser.id,
-        email: `kb${mockUser.phone}@krishibundle.com`,
+        email: `kb${mockUser.phone}@gmail.com`,
         user_metadata: mockUser
       }
     };
@@ -186,13 +201,13 @@ export default function LoginPage() {
 
             <div>
               <label htmlFor="phone" className="block text-xs font-extrabold uppercase tracking-wider text-stone-600 mb-1">
-                Phone Number
+                Phone Number or Gmail ID
               </label>
               <input
                 id="phone"
                 name="phone"
-                type="tel"
-                placeholder="e.g. +91 90030 11224"
+                type="text"
+                placeholder="e.g. +91 90030 11224 or email@gmail.com"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 required

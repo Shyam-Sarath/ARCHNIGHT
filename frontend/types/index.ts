@@ -21,6 +21,9 @@ export type FarmerOrder = {
   language?: string;
   confidence?: Record<string, number> | null;
   reviewRequired?: boolean;
+  driverName?: string | null;
+  driverPhone?: string | null;
+  vehicleNumber?: string | null;
 };
 
 export type Driver = {

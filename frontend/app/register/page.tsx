@@ -14,6 +14,7 @@ export default function RegisterPage() {
   // Common Fields
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
@@ -44,11 +45,20 @@ export default function RegisterPage() {
     setLoading(true);
 
     try {
-      // Clean phone number for email mapping
-      const cleanPhone = phone.replace(/\s+/g, "").replace(/\+/g, "");
-      const email = `kb${cleanPhone}@krishibundle.com`;
+      // Check if phone number already exists
+      const { data: existingUser } = await supabase
+        .from("users")
+        .select("id")
+        .eq("phone", phone.trim())
+        .maybeSingle();
 
-      // 1. Supabase Auth SignUp
+      if (existingUser) {
+        setErrorMsg("This phone number is already registered. Please log in instead.");
+        setLoading(false);
+        return;
+      }
+
+      // 1. Supabase Auth SignUp using the entered email
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email,
         password
@@ -62,11 +72,12 @@ export default function RegisterPage() {
 
       const userId = authData.user.id;
 
-      // 2. Insert into users table (no password stored - auth handled by Supabase)
+      // 2. Insert into users table
       const { error: userError } = await supabase.from("users").insert({
         id: userId,
         name,
         phone,
+        email,
         village: role === "farmer" ? village : null,
         preferred_language: role === "farmer" ? preferredLanguage : "en",
         role
@@ -256,6 +267,20 @@ export default function RegisterPage() {
                   placeholder="e.g. +91 90030 11224"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
+                  required
+                  className="focus-ring block w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-stone-850"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-extrabold uppercase tracking-wider text-stone-600 mb-1">
+                  Gmail / Email ID
+                </label>
+                <input
+                  type="email"
+                  placeholder="e.g. arumugam@gmail.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   required
                   className="focus-ring block w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-stone-850"
                 />

@@ -41,7 +41,10 @@ export const api = {
       source: o.source || "Web Dashboard",
       language: o.language || "en",
       confidence: o.confidence || null,
-      reviewRequired: o.review_required || o.reviewRequired || false
+      reviewRequired: o.review_required || o.reviewRequired || false,
+      driverName: o.driver_name || o.driverName || null,
+      driverPhone: o.driver_phone || o.driverPhone || null,
+      vehicleNumber: o.vehicle_number || o.vehicleNumber || null
     }));
   },
   getDrivers: async () => {
@@ -101,7 +104,10 @@ export const api = {
         source: o.source || "Web Dashboard",
         language: o.language || "en",
         confidence: o.confidence || null,
-        reviewRequired: o.review_required || o.reviewRequired || false
+        reviewRequired: o.review_required || o.reviewRequired || false,
+        driverName: o.driver_name || o.driverName || null,
+        driverPhone: o.driver_phone || o.driverPhone || null,
+        vehicleNumber: o.vehicle_number || o.vehicleNumber || null
       })),
       bids: (raw.bids || []).map((b: any) => ({
         id: b.id,
@@ -150,7 +156,10 @@ export const api = {
       source: actualOrder.source || "Web Dashboard",
       language: actualOrder.language || "en",
       confidence: actualOrder.confidence || null,
-      reviewRequired: actualOrder.review_required || actualOrder.reviewRequired || false
+      reviewRequired: actualOrder.review_required || actualOrder.reviewRequired || false,
+      driverName: actualOrder.driver_name || actualOrder.driverName || null,
+      driverPhone: actualOrder.driver_phone || actualOrder.driverPhone || null,
+      vehicleNumber: actualOrder.vehicle_number || actualOrder.vehicleNumber || null
     };
   },
   submitBid: async (payload: any) => {
@@ -220,7 +229,82 @@ export const api = {
       source: actualOrder.source || "Web Dashboard",
       language: actualOrder.language || "en",
       confidence: actualOrder.confidence || null,
-      reviewRequired: actualOrder.review_required || actualOrder.reviewRequired || false
+      reviewRequired: actualOrder.review_required || actualOrder.reviewRequired || false,
+      driverName: actualOrder.driver_name || actualOrder.driverName || null,
+      driverPhone: actualOrder.driver_phone || actualOrder.driverPhone || null,
+      vehicleNumber: actualOrder.vehicle_number || actualOrder.vehicleNumber || null
+    };
+  },
+  updateDriverProfile: async (userId: string, payload: any) => {
+    const body = {
+      name: payload.name,
+      phone: payload.phone,
+      vehicle_number: payload.vehicleNumber,
+      vehicle_type: payload.vehicleType,
+      license_number: payload.licenseNumber
+    };
+    const d = await request<any>(`/api/drivers/${userId}`, null, {
+      method: "PUT",
+      body: JSON.stringify(body)
+    });
+    const actualDriver = d || {
+      id: userId,
+      name: payload.name,
+      phone: payload.phone,
+      vehicle_number: payload.vehicleNumber,
+      vehicle_type: payload.vehicleType,
+      license_number: payload.licenseNumber,
+      reliability_score: 90
+    };
+    return {
+      id: actualDriver.id,
+      name: actualDriver.name,
+      phone: actualDriver.phone,
+      vehicleNumber: actualDriver.vehicle_number || actualDriver.vehicleNumber,
+      vehicleType: actualDriver.vehicle_type || actualDriver.vehicleType,
+      licenseNumber: actualDriver.license_number || actualDriver.licenseNumber,
+      reliabilityScore: actualDriver.reliability_score || actualDriver.reliabilityScore || 90
+    };
+  },
+  updateBookingStatus: async (bookingId: string, status: string) => {
+    const o = await request<any>(`/api/bookings/${bookingId}/status`, null, {
+      method: "PUT",
+      body: JSON.stringify({ status })
+    });
+    if (!o) return null;
+    return {
+      id: o.id,
+      farmerName: o.farmer_name || o.farmerName,
+      phone: o.phone,
+      village: o.village,
+      crop: o.crop,
+      weightKg: o.weight_kg || o.weightKg,
+      status: o.status,
+      destination: o.destination,
+      individualCost: o.individual_cost || o.individualCost,
+      sharedCost: o.shared_cost || o.sharedCost,
+      pickupTime: o.pickup_time || o.pickupTime || "Awaiting cluster",
+      source: o.source || "Web Dashboard",
+      language: o.language || "en",
+      confidence: o.confidence || null,
+      reviewRequired: o.review_required || o.reviewRequired || false,
+      driverName: o.driver_name || o.driverName || null,
+      driverPhone: o.driver_phone || o.driverPhone || null,
+      vehicleNumber: o.vehicle_number || o.vehicleNumber || null
+    };
+  },
+  acceptBid: async (bidId: string) => {
+    const b = await request<any>(`/api/auction/bids/${bidId}/accept`, null, {
+      method: "POST"
+    });
+    if (!b) return null;
+    return {
+      id: b.id,
+      driverName: b.driver_name || b.driverName,
+      vehicle: b.vehicle,
+      amount: b.amount,
+      reliabilityScore: b.reliability_score || b.reliabilityScore,
+      status: b.status
     };
   },
   uploadVoice: async (formData: FormData) => {
@@ -252,7 +336,10 @@ export const api = {
           source: data.booking.source || "Voice Call",
           language: data.booking.language || "en",
           confidence: data.booking.confidence || null,
-          reviewRequired: data.booking.review_required || false
+          reviewRequired: data.booking.review_required || false,
+          driverName: data.booking.driver_name || data.booking.driverName || null,
+          driverPhone: data.booking.driver_phone || data.booking.driverPhone || null,
+          vehicleNumber: data.booking.vehicle_number || data.booking.vehicleNumber || null
         } : null
       };
     } catch (err) {

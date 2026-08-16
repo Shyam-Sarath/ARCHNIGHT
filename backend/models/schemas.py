@@ -25,6 +25,9 @@ class Booking(BookingCreate):
     language: str = "en"
     confidence: dict[str, int] | None = None
     review_required: bool = False
+    driver_name: str | None = None
+    driver_phone: str | None = None
+    vehicle_number: str | None = None
 
 
 class Driver(BaseModel):
@@ -74,4 +77,17 @@ class Notification(BaseModel):
     message: str
     channel: Literal["sms", "voice"] = "sms"
     status: Literal["queued", "sent", "demo"] = "demo"
+
+
+class StatusUpdate(BaseModel):
+    status: OrderStatus
+
+
+class DriverUpdate(BaseModel):
+    name: str
+    phone: str
+    vehicle_number: str
+    vehicle_type: str
+    license_number: str
+
 
