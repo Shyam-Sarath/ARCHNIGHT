@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { LanguageProvider } from "@/lib/language-context";
 
 export const metadata: Metadata = {
-  title: "KrishiBundle",
+  title: "Harvo - KrishiBundle",
   description: "AI-powered cooperative logistics for small farmers"
 };
 
@@ -13,7 +14,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <LanguageProvider>
+          {children}
+        </LanguageProvider>
+      </body>
     </html>
   );
 }

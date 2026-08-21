@@ -57,6 +57,12 @@ export function FarmerDashboard({ user }: { user?: { name?: string; phone?: stri
     setNotifications((prev) => [notif, ...prev]);
   }
 
+  // Called by VoiceCallSimulator when a booking is created via voice.
+  // Immediately prepend to state so the table updates without waiting for a reload.
+  function handleVoiceBookingCreated() {
+    loadOrders();
+  }
+
   const assignedOrder = orders.find((order) => order.status === "Driver Assigned") ?? orders[0];
 
   return (
@@ -81,7 +87,7 @@ export function FarmerDashboard({ user }: { user?: { name?: string; phone?: stri
           </form>
         </section>
 
-        <VoiceCallSimulator onBookingCreated={loadOrders} onNewNotification={handleNewNotification} />
+        <VoiceCallSimulator onBookingCreated={handleVoiceBookingCreated} onNewNotification={handleNewNotification} />
 
         <section className="rounded-lg border border-stone-200 bg-white p-5 shadow-panel">
           <h2 className="text-lg font-bold text-soil">My Orders</h2>

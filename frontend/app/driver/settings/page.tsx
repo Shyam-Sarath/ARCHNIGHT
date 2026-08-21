@@ -136,8 +136,8 @@ export default function DriverSettingsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#fffaf0] flex items-center justify-center">
-        <p className="text-stone-500 font-semibold animate-pulse font-mono text-xs">Authenticating Driver...</p>
+      <div className="min-h-screen bg-[#f7f0df] flex items-center justify-center">
+        <p className="text-[#6d685c] font-semibold animate-pulse font-mono text-xs">Authenticating Driver...</p>
       </div>
     );
   }
@@ -145,41 +145,41 @@ export default function DriverSettingsPage() {
   if (!user) return null;
 
   return (
-    <main className="min-h-screen bg-[#fffaf0] flex flex-col md:flex-row pb-12">
+    <main className="min-h-screen bg-[#f7f0df] flex flex-col md:flex-row pb-12">
       {/* Side Navigation Panel */}
-      <aside className="w-full md:w-64 bg-white border-b md:border-r border-stone-200 p-5 flex flex-col justify-between">
+      <aside className="w-full md:w-64 bg-[#fffdf8] border-b md:border-r border-[#ded7c7] p-5 flex flex-col justify-between">
         <div className="space-y-6">
           <div>
             <div className="flex items-center gap-2">
-              <Truck className="text-soil animate-pulse" size={24} />
-              <span className="text-lg font-black text-soil tracking-wide">KrishiBundle Driver</span>
+              <img src="/logo-mark.png" alt="Harvo" className="w-8 h-8 object-contain" />
+              <span className="text-lg font-black text-[#3f4b2d] tracking-wide">HARVO</span>
             </div>
-            <p className="text-[10px] text-stone-400 font-bold uppercase mt-1">Driver Portal</p>
+            <p className="text-[10px] text-[#6d685c] font-bold uppercase mt-1">Driver Portal</p>
           </div>
 
-          <nav className="space-y-2 text-sm font-bold text-stone-600">
-            <Link href="/driver/loads" className="flex items-center gap-2.5 hover:bg-stone-50 p-2.5 rounded-lg hover:text-soil transition-all">
+          <nav className="space-y-2 text-sm font-bold text-[#6d685c]">
+            <Link href="/driver/loads" className="flex items-center gap-2.5 hover:bg-stone-50 p-2.5 rounded-lg hover:text-[#3f4b2d] transition-all">
               <Compass size={17} /> Available Loads
             </Link>
-            <Link href="/driver/trip" className="flex items-center gap-2.5 hover:bg-stone-50 p-2.5 rounded-lg hover:text-soil transition-all">
+            <Link href="/driver/trip" className="flex items-center gap-2.5 hover:bg-stone-50 p-2.5 rounded-lg hover:text-[#3f4b2d] transition-all">
               <MapPin size={17} /> Active Journey Map
             </Link>
-            <Link href="/driver/settings" className="flex items-center gap-2.5 bg-soil/5 text-soil p-2.5 rounded-lg border border-soil/10">
+            <Link href="/driver/settings" className="flex items-center gap-2.5 bg-[#3f4b2d]/5 text-[#3f4b2d] p-2.5 rounded-lg border border-[#3f4b2d]/10">
               <Settings size={17} /> Account Settings
             </Link>
           </nav>
 
           {/* Performance & Score panel */}
-          <div id="performance-metrics" className="rounded-xl border border-stone-150 p-4 bg-stone-50/50 space-y-2">
+          <div id="performance-metrics" className="rounded-xl border border-[#ded7c7] p-4 bg-stone-50/50 space-y-2">
             <div className="flex justify-between items-center text-xs">
-              <span className="font-bold text-stone-500 uppercase tracking-wider flex items-center gap-1">
+              <span className="font-bold text-[#6d685c] uppercase tracking-wider flex items-center gap-1">
                 <Award size={14} className="text-harvest" />
                 Reliability Score
               </span>
             </div>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl font-black text-soil">{user.reliability_score || 94}</span>
-              <span className="text-xs font-semibold text-stone-500">/ 100</span>
+              <span className="text-2xl font-black text-[#3f4b2d]">{user.reliability_score || 94}</span>
+              <span className="text-xs font-semibold text-[#6d685c]">/ 100</span>
             </div>
             <div className="flex items-center text-yellow-500 text-xs">
               <Star size={12} fill="currentColor" />
@@ -187,16 +187,16 @@ export default function DriverSettingsPage() {
               <Star size={12} fill="currentColor" />
               <Star size={12} fill="currentColor" />
               <Star size={12} fill="currentColor" className="opacity-80" />
-              <span className="ml-1 text-[10px] font-bold text-stone-500">(4.8 Rating)</span>
+              <span className="ml-1 text-[10px] font-bold text-[#6d685c]">(4.8 Rating)</span>
             </div>
-            <div className="pt-2 text-[10px] text-stone-500 border-t border-stone-200/50 grid grid-cols-2 gap-2">
+            <div className="pt-2 text-[10px] text-[#6d685c] border-t border-[#ded7c7]/50 grid grid-cols-2 gap-2">
               <div>
                 <p className="font-bold">Completed Trips</p>
-                <p className="font-black text-stone-700">{user.completed_trips || 24}</p>
+                <p className="font-black text-[#302d25]">{user.completed_trips || 24}</p>
               </div>
               <div>
                 <p className="font-bold">Bid Success</p>
-                <p className="font-black text-stone-700">82%</p>
+                <p className="font-black text-[#302d25]">82%</p>
               </div>
             </div>
           </div>
@@ -204,7 +204,7 @@ export default function DriverSettingsPage() {
 
         <button
           onClick={handleLogout}
-          className="focus-ring mt-6 w-full flex items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white py-2 text-xs font-bold text-stone-600 hover:bg-stone-50 transition-colors"
+          className="focus-ring mt-6 w-full flex items-center justify-center gap-2 rounded-lg border border-stone-300 bg-[#fffdf8] py-2 text-xs font-bold text-[#6d685c] hover:bg-stone-50 transition-colors"
         >
           <LogOut size={14} />
           Logout
@@ -215,29 +215,29 @@ export default function DriverSettingsPage() {
       <section className="flex-1 p-6 md:p-8 space-y-6 max-w-4xl">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <h1 className="text-2xl font-black text-soil uppercase tracking-wide">Driver Account Settings</h1>
-            <p className="text-xs text-stone-500">Manage your profile, vehicle specifications, load capacity & credentials.</p>
+            <h1 className="text-2xl font-black text-[#3f4b2d] uppercase tracking-wide">Driver Account Settings</h1>
+            <p className="text-xs text-[#6d685c]">Manage your profile, vehicle specifications, load capacity & credentials.</p>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-field bg-field/10 border border-field/20 px-3 py-1 rounded-full">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#667449] bg-[#667449]/10 border border-[#667449]/20 px-3 py-1 rounded-full">
             <BadgeCheck size={14} /> Verified Transporter Profile
           </span>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
           {/* SETTINGS FORM */}
-          <form onSubmit={handleSaveSettings} className="rounded-xl border border-stone-200 bg-white p-6 shadow-panel space-y-5">
-            <div className="border-b border-stone-150 pb-3">
-              <h2 className="text-base font-extrabold text-soil flex items-center gap-2">
-                <User size={18} className="text-field" /> Personal & Contact Details
+          <form onSubmit={handleSaveSettings} className="rounded-xl border border-[#ded7c7] bg-[#fffdf8] p-6 shadow-panel space-y-5">
+            <div className="border-b border-[#ded7c7] pb-3">
+              <h2 className="text-base font-extrabold text-[#3f4b2d] flex items-center gap-2">
+                <User size={18} className="text-[#667449]" /> Personal & Contact Details
               </h2>
-              <p className="text-xs text-stone-500 mt-0.5">Your official driver name and contact information</p>
+              <p className="text-xs text-[#6d685c] mt-0.5">Your official driver name and contact information</p>
             </div>
 
             <div className="grid gap-4">
               {/* 1. User Name */}
               <div>
-                <label className="text-xs font-bold text-stone-700 mb-1 flex items-center gap-1.5">
-                  <User size={14} className="text-stone-400" /> Driver / User Name <span className="text-chilli">*</span>
+                <label className="text-xs font-bold text-[#302d25] mb-1 flex items-center gap-1.5">
+                  <User size={14} className="text-[#969080]" /> Driver / User Name <span className="text-chilli">*</span>
                 </label>
                 <input
                   type="text"
@@ -252,8 +252,8 @@ export default function DriverSettingsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* 2. Mail ID */}
                 <div>
-                  <label className="text-xs font-bold text-stone-700 mb-1 flex items-center gap-1.5">
-                    <Mail size={14} className="text-stone-400" /> Mail ID (Email) <span className="text-chilli">*</span>
+                  <label className="text-xs font-bold text-[#302d25] mb-1 flex items-center gap-1.5">
+                    <Mail size={14} className="text-[#969080]" /> Mail ID (Email) <span className="text-chilli">*</span>
                   </label>
                   <input
                     type="email"
@@ -267,8 +267,8 @@ export default function DriverSettingsPage() {
 
                 {/* 3. Phone Number */}
                 <div>
-                  <label className="text-xs font-bold text-stone-700 mb-1 flex items-center gap-1.5">
-                    <Phone size={14} className="text-stone-400" /> Phone Number <span className="text-chilli">*</span>
+                  <label className="text-xs font-bold text-[#302d25] mb-1 flex items-center gap-1.5">
+                    <Phone size={14} className="text-[#969080]" /> Phone Number <span className="text-chilli">*</span>
                   </label>
                   <input
                     type="tel"
@@ -282,24 +282,24 @@ export default function DriverSettingsPage() {
               </div>
             </div>
 
-            <div className="border-t border-stone-150 pt-5 pb-3">
-              <h2 className="text-base font-extrabold text-soil flex items-center gap-2">
+            <div className="border-t border-[#ded7c7] pt-5 pb-3">
+              <h2 className="text-base font-extrabold text-[#3f4b2d] flex items-center gap-2">
                 <Truck size={18} className="text-river" /> Vehicle & Capacity Specifications
               </h2>
-              <p className="text-xs text-stone-500 mt-0.5">Vehicle registration, model specs, and payload limit</p>
+              <p className="text-xs text-[#6d685c] mt-0.5">Vehicle registration, model specs, and payload limit</p>
             </div>
 
             <div className="grid gap-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* 4. Vehicle Name / Model */}
                 <div>
-                  <label className="text-xs font-bold text-stone-700 mb-1 flex items-center gap-1.5">
-                    <Truck size={14} className="text-stone-400" /> Vehicle Name / Model <span className="text-chilli">*</span>
+                  <label className="text-xs font-bold text-[#302d25] mb-1 flex items-center gap-1.5">
+                    <Truck size={14} className="text-[#969080]" /> Vehicle Name / Model <span className="text-chilli">*</span>
                   </label>
                   <select
                     value={driverForm.vehicleType}
                     onChange={(e) => setDriverForm({ ...driverForm, vehicleType: e.target.value })}
-                    className="focus-ring w-full rounded-lg border border-stone-300 px-3 py-2 text-sm font-semibold text-stone-800 bg-white outline-none"
+                    className="focus-ring w-full rounded-lg border border-stone-300 px-3 py-2 text-sm font-semibold text-stone-800 bg-[#fffdf8] outline-none"
                   >
                     {["Tata Ace", "Mahindra Bolero Pickup", "Ashok Leyland Dost", "Eicher Pro Mini Truck", "Force Trump 150", "Other Pickup"].map((v) => (
                       <option key={v} value={v}>{v}</option>
@@ -309,8 +309,8 @@ export default function DriverSettingsPage() {
 
                 {/* 5. Vehicle Registration Number */}
                 <div>
-                  <label className="text-xs font-bold text-stone-700 mb-1 flex items-center gap-1.5">
-                    <FileText size={14} className="text-stone-400" /> Vehicle Registration Number <span className="text-chilli">*</span>
+                  <label className="text-xs font-bold text-[#302d25] mb-1 flex items-center gap-1.5">
+                    <FileText size={14} className="text-[#969080]" /> Vehicle Registration Number <span className="text-chilli">*</span>
                   </label>
                   <input
                     type="text"
@@ -318,7 +318,7 @@ export default function DriverSettingsPage() {
                     value={driverForm.vehicleNumber}
                     onChange={(e) => setDriverForm({ ...driverForm, vehicleNumber: e.target.value.toUpperCase() })}
                     placeholder="TN 11 AB 4472"
-                    className="focus-ring w-full rounded-lg border border-stone-300 px-3.5 py-2 text-sm font-extrabold text-soil uppercase outline-none"
+                    className="focus-ring w-full rounded-lg border border-stone-300 px-3.5 py-2 text-sm font-extrabold text-[#3f4b2d] uppercase outline-none"
                   />
                 </div>
               </div>
@@ -326,8 +326,8 @@ export default function DriverSettingsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* 6. Load Capacity */}
                 <div>
-                  <label className="text-xs font-bold text-stone-700 mb-1 flex items-center gap-1.5">
-                    <Scale size={14} className="text-stone-400" /> Max Load Capacity (kg) <span className="text-chilli">*</span>
+                  <label className="text-xs font-bold text-[#302d25] mb-1 flex items-center gap-1.5">
+                    <Scale size={14} className="text-[#969080]" /> Max Load Capacity / Storage (kg) <span className="text-chilli">*</span>
                   </label>
                   <div className="relative">
                     <input
@@ -338,16 +338,16 @@ export default function DriverSettingsPage() {
                       value={driverForm.loadCapacity}
                       onChange={(e) => setDriverForm({ ...driverForm, loadCapacity: Number(e.target.value) })}
                       placeholder="1500"
-                      className="focus-ring w-full rounded-lg border border-stone-300 pl-3.5 pr-10 py-2 text-sm font-bold text-soil outline-none"
+                      className="focus-ring w-full rounded-lg border border-stone-300 pl-3.5 pr-10 py-2 text-sm font-bold text-[#3f4b2d] outline-none"
                     />
-                    <span className="absolute right-3 top-2.5 text-xs text-stone-400 font-bold">kg</span>
+                    <span className="absolute right-3 top-2.5 text-xs text-[#969080] font-bold">kg</span>
                   </div>
                 </div>
 
                 {/* 7. Driving License Number */}
                 <div>
-                  <label className="text-xs font-bold text-stone-700 mb-1 flex items-center gap-1.5">
-                    <ShieldCheck size={14} className="text-stone-400" /> Driving License Number <span className="text-chilli">*</span>
+                  <label className="text-xs font-bold text-[#302d25] mb-1 flex items-center gap-1.5">
+                    <ShieldCheck size={14} className="text-[#969080]" /> Driving License Number <span className="text-chilli">*</span>
                   </label>
                   <input
                     type="text"
@@ -365,7 +365,7 @@ export default function DriverSettingsPage() {
             {saveMessage && (
               <div className={`p-3 rounded-lg text-xs font-bold flex items-center gap-2 ${
                 saveMessage.type === "success" 
-                  ? "bg-field/10 border border-field/30 text-field" 
+                  ? "bg-[#667449]/10 border border-[#667449]/30 text-[#667449]" 
                   : "bg-chilli/10 border border-chilli/30 text-chilli"
               }`}>
                 <CheckCircle2 size={16} /> {saveMessage.text}
@@ -375,7 +375,7 @@ export default function DriverSettingsPage() {
             <button
               type="submit"
               disabled={saving}
-              className="focus-ring w-full inline-flex items-center justify-center gap-2 rounded-xl bg-soil px-5 py-3 font-extrabold text-white hover:bg-soil/90 transition-all text-sm shadow-md disabled:opacity-50"
+              className="focus-ring w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#3f4b2d] px-5 py-3 font-extrabold text-white hover:bg-[#3f4b2d]/90 transition-all text-sm shadow-md disabled:opacity-50"
             >
               <Save size={18} />
               {saving ? "Saving Account Settings..." : "Save Account Settings"}
@@ -384,40 +384,40 @@ export default function DriverSettingsPage() {
 
           {/* ACCOUNT SUMMARY & VERIFICATION CARD */}
           <div className="space-y-5">
-            <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-panel space-y-4">
-              <div className="text-center pb-4 border-b border-stone-150">
-                <div className="h-16 w-16 mx-auto rounded-full bg-soil text-white flex items-center justify-center font-black text-xl shadow-md">
+            <div className="rounded-xl border border-[#ded7c7] bg-[#fffdf8] p-5 shadow-panel space-y-4">
+              <div className="text-center pb-4 border-b border-[#ded7c7]">
+                <div className="h-16 w-16 mx-auto rounded-full bg-[#3f4b2d] text-white flex items-center justify-center font-black text-xl shadow-md">
                   {driverForm.name ? driverForm.name.slice(0, 2).toUpperCase() : "DR"}
                 </div>
-                <h3 className="mt-2 font-black text-soil text-base">{driverForm.name || "Driver Name"}</h3>
-                <p className="text-xs text-stone-500 font-mono">{driverForm.email || "driver@krishibundle.org"}</p>
-                <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-extrabold text-field bg-field/10 px-2.5 py-0.5 rounded-full">
+                <h3 className="mt-2 font-black text-[#3f4b2d] text-base">{driverForm.name || "Driver Name"}</h3>
+                <p className="text-xs text-[#6d685c] font-mono">{driverForm.email || "driver@krishibundle.org"}</p>
+                <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-extrabold text-[#667449] bg-[#667449]/10 px-2.5 py-0.5 rounded-full">
                   <CheckCircle2 size={12} /> Active & Verified
                 </span>
               </div>
 
               <div className="space-y-3 text-xs">
-                <h4 className="font-extrabold text-stone-400 uppercase tracking-wider text-[10px]">Verified Credentials</h4>
+                <h4 className="font-extrabold text-[#969080] uppercase tracking-wider text-[10px]">Verified Credentials</h4>
 
-                <div className="rounded-lg bg-stone-50 border border-stone-150 p-3 space-y-2">
+                <div className="rounded-lg bg-stone-50 border border-[#ded7c7] p-3 space-y-2">
                   <div className="flex justify-between">
-                    <span className="text-stone-500 font-semibold">Vehicle Model:</span>
-                    <strong className="text-soil">{driverForm.vehicleType}</strong>
+                    <span className="text-[#6d685c] font-semibold">Vehicle Model:</span>
+                    <strong className="text-[#3f4b2d]">{driverForm.vehicleType}</strong>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-stone-500 font-semibold">Registration No:</span>
-                    <strong className="text-soil font-mono uppercase">{driverForm.vehicleNumber}</strong>
+                    <span className="text-[#6d685c] font-semibold">Registration No:</span>
+                    <strong className="text-[#3f4b2d] font-mono uppercase">{driverForm.vehicleNumber}</strong>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-stone-500 font-semibold">Max Capacity:</span>
-                    <strong className="text-field font-extrabold">{driverForm.loadCapacity} kg</strong>
+                    <span className="text-[#6d685c] font-semibold">Storage / Max Capacity:</span>
+                    <strong className="text-[#667449] font-extrabold">{driverForm.loadCapacity} kg</strong>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-stone-500 font-semibold">Driving License:</span>
-                    <strong className="text-soil font-mono uppercase">{driverForm.licenseNumber}</strong>
+                    <span className="text-[#6d685c] font-semibold">Driving License:</span>
+                    <strong className="text-[#3f4b2d] font-mono uppercase">{driverForm.licenseNumber}</strong>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-stone-500 font-semibold">Phone:</span>
+                    <span className="text-[#6d685c] font-semibold">Phone:</span>
                     <strong className="text-stone-800">{driverForm.phone}</strong>
                   </div>
                 </div>
@@ -429,3 +429,4 @@ export default function DriverSettingsPage() {
     </main>
   );
 }
+

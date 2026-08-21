@@ -25,6 +25,7 @@ def update_schema():
         cursor.execute("alter table orders add column if not exists language text default 'en';")
         cursor.execute("alter table orders add column if not exists confidence jsonb;")
         cursor.execute("alter table orders add column if not exists review_required boolean default false;")
+        cursor.execute("alter table orders add column if not exists transcript text;")
 
         # Add external_id column to notifications
         cursor.execute("alter table notifications add column if not exists external_id text;")

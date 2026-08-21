@@ -43,6 +43,11 @@ create table if not exists orders (
   individual_cost integer default 0,
   shared_cost integer default 0,
   pickup_time text,
+  source text default 'Web Dashboard',
+  language text default 'en',
+  confidence jsonb,
+  review_required boolean default false,
+  transcript text,
   created_at timestamptz default now()
 );
 

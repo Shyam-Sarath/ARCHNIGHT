@@ -276,8 +276,8 @@ export default function DriverTripPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#fffaf0] flex items-center justify-center">
-        <p className="text-stone-500 font-semibold animate-pulse font-mono text-xs">Authenticating Driver...</p>
+      <div className="min-h-screen bg-[#f7f0df] flex items-center justify-center">
+        <p className="text-[#6d685c] font-semibold animate-pulse font-mono text-xs">Authenticating Driver...</p>
       </div>
     );
   }
@@ -285,41 +285,41 @@ export default function DriverTripPage() {
   if (!user) return null;
 
   return (
-    <main className="min-h-screen bg-[#fffaf0] flex flex-col md:flex-row pb-12">
+    <main className="min-h-screen bg-[#f7f0df] flex flex-col md:flex-row pb-12">
       {/* Side Navigation Panel */}
-      <aside className="w-full md:w-64 bg-white border-b md:border-r border-stone-200 p-5 flex flex-col justify-between">
+      <aside className="w-full md:w-64 bg-[#fffdf8] border-b md:border-r border-[#ded7c7] p-5 flex flex-col justify-between">
         <div className="space-y-6">
           <div>
             <div className="flex items-center gap-2">
-              <Truck className="text-soil animate-pulse" size={24} />
-              <span className="text-lg font-black text-soil tracking-wide">KrishiBundle Driver</span>
+              <img src="/logo-mark.png" alt="Harvo" className="w-8 h-8 object-contain" />
+              <span className="text-lg font-black text-[#3f4b2d] tracking-wide">HARVO</span>
             </div>
-            <p className="text-[10px] text-stone-400 font-bold uppercase mt-1">Ola Driver Mode</p>
+            <p className="text-[10px] text-[#6d685c] font-bold uppercase mt-1">Ola Driver Mode</p>
           </div>
 
-          <nav className="space-y-2 text-sm font-bold text-stone-600">
-            <Link href="/driver/loads" className="flex items-center gap-2.5 hover:bg-stone-50 p-2.5 rounded-lg hover:text-soil transition-all">
+          <nav className="space-y-2 text-sm font-bold text-[#6d685c]">
+            <Link href="/driver/loads" className="flex items-center gap-2.5 hover:bg-stone-50 p-2.5 rounded-lg hover:text-[#3f4b2d] transition-all">
               <Compass size={17} /> Available Loads
             </Link>
-            <Link href="/driver/trip" className="flex items-center gap-2.5 bg-soil/5 text-soil p-2.5 rounded-lg border border-soil/10">
+            <Link href="/driver/trip" className="flex items-center gap-2.5 bg-[#3f4b2d]/5 text-[#3f4b2d] p-2.5 rounded-lg border border-[#3f4b2d]/10">
               <MapPin size={17} /> Active Journey Map
             </Link>
-            <Link href="/driver/settings" className="flex items-center gap-2.5 hover:bg-stone-50 p-2.5 rounded-lg hover:text-soil transition-all">
+            <Link href="/driver/settings" className="flex items-center gap-2.5 hover:bg-stone-50 p-2.5 rounded-lg hover:text-[#3f4b2d] transition-all">
               <Settings size={17} /> Account Settings
             </Link>
           </nav>
 
           {/* Performance & Score panel */}
-          <div className="rounded-xl border border-stone-150 p-4 bg-stone-50/50 space-y-2">
+          <div className="rounded-xl border border-[#ded7c7] p-4 bg-stone-50/50 space-y-2">
             <div className="flex justify-between items-center text-xs">
-              <span className="font-bold text-stone-500 uppercase tracking-wider flex items-center gap-1">
+              <span className="font-bold text-[#6d685c] uppercase tracking-wider flex items-center gap-1">
                 <Award size={14} className="text-harvest" />
                 Reliability Score
               </span>
             </div>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl font-black text-soil">{user.reliability_score || 94}</span>
-              <span className="text-xs font-semibold text-stone-500">/ 100</span>
+              <span className="text-2xl font-black text-[#3f4b2d]">{user.reliability_score || 94}</span>
+              <span className="text-xs font-semibold text-[#6d685c]">/ 100</span>
             </div>
             <div className="flex items-center text-yellow-500 text-xs">
               <Star size={12} fill="currentColor" />
@@ -327,14 +327,14 @@ export default function DriverTripPage() {
               <Star size={12} fill="currentColor" />
               <Star size={12} fill="currentColor" />
               <Star size={12} fill="currentColor" className="opacity-80" />
-              <span className="ml-1 text-[10px] font-bold text-stone-500">({user.rating || 4.8} Farmer Rating)</span>
+              <span className="ml-1 text-[10px] font-bold text-[#6d685c]">({user.rating || 4.8} Farmer Rating)</span>
             </div>
           </div>
         </div>
 
         <button
           onClick={handleLogout}
-          className="focus-ring mt-6 w-full flex items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white py-2 text-xs font-bold text-stone-600 hover:bg-stone-50 transition-colors"
+          className="focus-ring mt-6 w-full flex items-center justify-center gap-2 rounded-lg border border-stone-300 bg-[#fffdf8] py-2 text-xs font-bold text-[#6d685c] hover:bg-stone-50 transition-colors"
         >
           <LogOut size={14} />
           Logout
@@ -345,22 +345,22 @@ export default function DriverTripPage() {
       <section className="flex-1 p-6 md:p-8 space-y-6 max-w-5xl">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <h1 className="text-2xl font-black text-soil uppercase tracking-wide">Active Journey Map</h1>
-            <p className="text-xs text-stone-500">Cooperative route navigation, crop load status, and live updates.</p>
+            <h1 className="text-2xl font-black text-[#3f4b2d] uppercase tracking-wide">Active Journey Map</h1>
+            <p className="text-xs text-[#6d685c]">Cooperative route navigation, crop load status, and live updates.</p>
           </div>
-          <span className="text-xs font-semibold text-stone-500">Welcome, {user.name}</span>
+          <span className="text-xs font-semibold text-[#6d685c]">Welcome, {user.name}</span>
         </div>
 
         {loadingTrip ? (
-          <div className="h-64 flex items-center justify-center bg-white rounded-xl border border-stone-200 shadow-panel">
-            <p className="text-stone-500 font-semibold animate-pulse font-mono text-xs">Loading trip telemetry...</p>
+          <div className="h-64 flex items-center justify-center bg-[#fffdf8] rounded-xl border border-[#ded7c7] shadow-panel">
+            <p className="text-[#6d685c] font-semibold animate-pulse font-mono text-xs">Loading trip telemetry...</p>
           </div>
         ) : tripStatus === "NoActive" ? (
-          <div className="rounded-xl border border-stone-200 bg-white p-8 text-center shadow-panel space-y-6">
+          <div className="rounded-xl border border-[#ded7c7] bg-[#fffdf8] p-8 text-center shadow-panel space-y-6">
             <div className="max-w-md mx-auto space-y-3">
               <Truck size={48} className="mx-auto text-stone-300" />
-              <h3 className="text-lg font-black text-soil uppercase">No Active Trip Assigned</h3>
-              <p className="text-xs text-stone-600 leading-relaxed">
+              <h3 className="text-lg font-black text-[#3f4b2d] uppercase">No Active Trip Assigned</h3>
+              <p className="text-xs text-[#6d685c] leading-relaxed">
                 You are currently offline or don't have any active cooperative assignments. 
                 Go to the **Available Loads** page to place competitive bids and win agricultural logistics contracts.
               </p>
@@ -369,13 +369,13 @@ export default function DriverTripPage() {
             <div className="flex flex-col sm:flex-row justify-center gap-3 max-w-md mx-auto">
               <Link 
                 href="/driver/loads" 
-                className="focus-ring bg-soil text-white px-6 py-2.5 text-xs font-bold rounded-lg hover:bg-soil/95 transition-all uppercase tracking-wider text-center"
+                className="focus-ring bg-[#3f4b2d] text-white px-6 py-2.5 text-xs font-bold rounded-lg hover:bg-[#3f4b2d]/95 transition-all uppercase tracking-wider text-center"
               >
                 Find & Bid on Loads
               </Link>
               <button 
                 onClick={initializeDemoTrip}
-                className="focus-ring border border-stone-300 bg-white text-stone-600 px-6 py-2.5 text-xs font-bold rounded-lg hover:bg-stone-50 transition-all uppercase tracking-wider flex items-center justify-center gap-1.5"
+                className="focus-ring border border-stone-300 bg-[#fffdf8] text-[#6d685c] px-6 py-2.5 text-xs font-bold rounded-lg hover:bg-stone-50 transition-all uppercase tracking-wider flex items-center justify-center gap-1.5"
               >
                 <Sparkles size={14} className="text-harvest" />
                 Simulate Demo Trip
@@ -386,33 +386,33 @@ export default function DriverTripPage() {
           <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
             {/* Left Side: Journey Info Card */}
             <div className="space-y-6">
-              <section className="rounded-xl border border-stone-200 bg-white p-5 shadow-panel space-y-5">
-                <div className="flex justify-between items-start border-b border-stone-100 pb-3">
+              <section className="rounded-xl border border-[#ded7c7] bg-[#fffdf8] p-5 shadow-panel space-y-5">
+                <div className="flex justify-between items-start border-b border-[#ded7c7] pb-3">
                   <div>
-                    <span className="text-[10px] text-stone-400 font-extrabold uppercase tracking-wide">Active Assignment</span>
-                    <h3 className="text-sm font-black text-soil uppercase">Bundle #{activeTrip?.bundle_id || "KB1024"}</h3>
+                    <span className="text-[10px] text-[#969080] font-extrabold uppercase tracking-wide">Active Assignment</span>
+                    <h3 className="text-sm font-black text-[#3f4b2d] uppercase">Bundle #{activeTrip?.bundle_id || "KB1024"}</h3>
                   </div>
                   <div className="text-right">
-                    <span className="text-[10px] text-stone-400 font-extrabold uppercase tracking-wide">Expected Payout</span>
-                    <p className="text-lg font-black text-field">₹4,200</p>
+                    <span className="text-[10px] text-[#969080] font-extrabold uppercase tracking-wide">Expected Payout</span>
+                    <p className="text-lg font-black text-[#667449]">₹4,200</p>
                   </div>
                 </div>
 
                 {/* Cooperative Progress Steps */}
                 <div className="space-y-4">
-                  <h4 className="text-xs font-black text-stone-400 uppercase tracking-wider">Cooperative Route Progress</h4>
+                  <h4 className="text-xs font-black text-[#969080] uppercase tracking-wider">Cooperative Route Progress</h4>
                   
                   {/* Current Status Box */}
-                  <div className="rounded-xl bg-soil/5 border border-soil/10 p-4 flex items-center justify-between">
+                  <div className="rounded-xl bg-[#3f4b2d]/5 border border-[#3f4b2d]/10 p-4 flex items-center justify-between">
                     <div>
-                      <span className="text-[10px] text-soil/60 font-extrabold uppercase tracking-wider">Current Status</span>
-                      <p className="text-base font-black text-soil uppercase mt-0.5">
+                      <span className="text-[10px] text-[#3f4b2d]/60 font-extrabold uppercase tracking-wider">Current Status</span>
+                      <p className="text-base font-black text-[#3f4b2d] uppercase mt-0.5">
                         {tripStatus}
                       </p>
                     </div>
 
                     {/* Progress indicator pill */}
-                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-black bg-field/15 text-field uppercase tracking-wider border border-field/20">
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-black bg-[#667449]/15 text-[#667449] uppercase tracking-wider border border-[#667449]/20">
                       Stage {tripStage + 1}/6
                     </span>
                   </div>
@@ -422,7 +422,7 @@ export default function DriverTripPage() {
                     <div className="space-y-2.5">
                       <button
                         onClick={advanceTrip}
-                        className="w-full focus-ring bg-soil text-white py-3 px-4 rounded-xl text-sm font-black uppercase tracking-wider shadow-md hover:bg-soil/95 transition-all flex items-center justify-center gap-2"
+                        className="w-full focus-ring bg-[#3f4b2d] text-white py-3 px-4 rounded-xl text-sm font-black uppercase tracking-wider shadow-md hover:bg-[#3f4b2d]/95 transition-all flex items-center justify-center gap-2"
                       >
                         <Navigation size={16} className="animate-bounce" />
                         {tripStage === 0 && "Start Trip (Next: En Route)"}
@@ -438,7 +438,7 @@ export default function DriverTripPage() {
                         className={`w-full focus-ring border py-2.5 px-4 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
                           isAutoSimulating 
                             ? "bg-harvest text-white border-harvest shadow-md" 
-                            : "bg-white text-stone-600 border-stone-300 hover:bg-stone-50"
+                            : "bg-[#fffdf8] text-[#6d685c] border-stone-300 hover:bg-stone-50"
                         }`}
                       >
                         <Sparkles size={14} className={isAutoSimulating ? "animate-spin" : "text-harvest"} />
@@ -447,10 +447,10 @@ export default function DriverTripPage() {
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      <div className="rounded-xl bg-field/5 border border-field/20 p-4 text-center">
-                        <CheckCircle2 size={36} className="mx-auto text-field mb-2 animate-bounce" />
-                        <h4 className="text-sm font-bold text-soil">Delivery Verified!</h4>
-                        <p className="text-xs text-stone-500 mt-1">₹4,200 payout has been credited to your wallet.</p>
+                      <div className="rounded-xl bg-[#667449]/5 border border-[#667449]/20 p-4 text-center">
+                        <CheckCircle2 size={36} className="mx-auto text-[#667449] mb-2 animate-bounce" />
+                        <h4 className="text-sm font-bold text-[#3f4b2d]">Delivery Verified!</h4>
+                        <p className="text-xs text-[#6d685c] mt-1">₹4,200 payout has been credited to your wallet.</p>
                       </div>
                       <button
                         onClick={async () => {
@@ -465,7 +465,7 @@ export default function DriverTripPage() {
                           setTripStatus("NoActive");
                           setTripStage(-1);
                         }}
-                        className="w-full focus-ring border border-stone-300 bg-white text-stone-600 py-2.5 text-xs font-bold rounded-lg hover:bg-stone-50 transition-colors uppercase tracking-wider"
+                        className="w-full focus-ring border border-stone-300 bg-[#fffdf8] text-[#6d685c] py-2.5 text-xs font-bold rounded-lg hover:bg-stone-50 transition-colors uppercase tracking-wider"
                       >
                         Find New Loads
                       </button>
@@ -477,15 +477,15 @@ export default function DriverTripPage() {
               {/* Cooperative Metrics (FEATURE 2 & 3 Integration) */}
               <div className="grid grid-cols-2 gap-4">
                 {/* Truck Utilization Meter (FEATURE 2) */}
-                <section className="rounded-xl border border-stone-200 bg-white p-5 shadow-panel space-y-3">
-                  <h4 className="text-xs font-black text-stone-400 uppercase tracking-wider flex items-center gap-1.5">
-                    <Scale size={14} className="text-soil" />
+                <section className="rounded-xl border border-[#ded7c7] bg-[#fffdf8] p-5 shadow-panel space-y-3">
+                  <h4 className="text-xs font-black text-[#969080] uppercase tracking-wider flex items-center gap-1.5">
+                    <Scale size={14} className="text-[#3f4b2d]" />
                     Truck Utilization
                   </h4>
                   <div className="space-y-2">
                     <div className="flex justify-between items-baseline">
-                      <span className="text-lg font-black text-soil">1,400 kg <span className="text-xs font-medium text-stone-400">/ 1,500 kg</span></span>
-                      <span className="text-xs font-bold text-field bg-field/10 px-2 py-0.5 rounded">93% Full</span>
+                      <span className="text-lg font-black text-[#3f4b2d]">1,400 kg <span className="text-xs font-medium text-[#969080]">/ 1,500 kg</span></span>
+                      <span className="text-xs font-bold text-[#667449] bg-[#667449]/10 px-2 py-0.5 rounded">93% Full</span>
                     </div>
                     {/* Utilization Progress Bar */}
                     <div className="h-2 w-full bg-stone-100 rounded-full overflow-hidden">
@@ -496,35 +496,35 @@ export default function DriverTripPage() {
                         transition={{ duration: 1, ease: "easeOut" }}
                       />
                     </div>
-                    <p className="text-[10px] text-stone-500 leading-tight">Cooperative cluster gains: Highly efficient truck sharing.</p>
+                    <p className="text-[10px] text-[#6d685c] leading-tight">Cooperative cluster gains: Highly efficient truck sharing.</p>
                   </div>
                 </section>
 
                 {/* Efficiency Stats (FEATURE 3) */}
-                <section className="rounded-xl border border-stone-200 bg-white p-5 shadow-panel space-y-3">
-                  <h4 className="text-xs font-black text-stone-400 uppercase tracking-wider flex items-center gap-1.5">
-                    <Compass size={14} className="text-soil" />
+                <section className="rounded-xl border border-[#ded7c7] bg-[#fffdf8] p-5 shadow-panel space-y-3">
+                  <h4 className="text-xs font-black text-[#969080] uppercase tracking-wider flex items-center gap-1.5">
+                    <Compass size={14} className="text-[#3f4b2d]" />
                     Route Efficiency
                   </h4>
                   <div className="grid grid-cols-2 gap-2 text-center">
-                    <div className="bg-stone-50 border border-stone-150 rounded-lg p-2">
-                      <span className="text-[9px] text-stone-400 font-bold uppercase block">Distance Saved</span>
-                      <strong className="text-sm font-black text-soil">{distanceSaved} km</strong>
+                    <div className="bg-stone-50 border border-[#ded7c7] rounded-lg p-2">
+                      <span className="text-[9px] text-[#969080] font-bold uppercase block">Distance Saved</span>
+                      <strong className="text-sm font-black text-[#3f4b2d]">{distanceSaved} km</strong>
                     </div>
-                    <div className="bg-stone-50 border border-stone-150 rounded-lg p-2">
-                      <span className="text-[9px] text-stone-400 font-bold uppercase block">CO₂ Saved</span>
-                      <strong className="text-sm font-black text-field">{co2Saved} kg</strong>
+                    <div className="bg-stone-50 border border-[#ded7c7] rounded-lg p-2">
+                      <span className="text-[9px] text-[#969080] font-bold uppercase block">CO₂ Saved</span>
+                      <strong className="text-sm font-black text-[#667449]">{co2Saved} kg</strong>
                     </div>
                   </div>
-                  <div className="flex justify-between items-center text-[10px] text-stone-500 pt-1 border-t border-stone-100">
+                  <div className="flex justify-between items-center text-[10px] text-[#6d685c] pt-1 border-t border-[#ded7c7]">
                     <span>Route Score:</span>
-                    <strong className="text-field font-black">{routeScore}/100</strong>
+                    <strong className="text-[#667449] font-black">{routeScore}/100</strong>
                   </div>
                 </section>
               </div>
 
               {/* SOS Emergency Center */}
-              <section className="rounded-xl border border-chilli/20 bg-white p-5 shadow-panel space-y-3 relative overflow-hidden">
+              <section className="rounded-xl border border-chilli/20 bg-[#fffdf8] p-5 shadow-panel space-y-3 relative overflow-hidden">
                 <div className="absolute top-0 right-0 bg-chilli/10 text-chilli font-black text-[9px] px-3 py-1 rounded-bl-lg uppercase">
                   Safety System
                 </div>
@@ -532,7 +532,7 @@ export default function DriverTripPage() {
                   <ShieldAlert size={15} />
                   Emergency Dispatch System
                 </h4>
-                <p className="text-[11px] text-stone-500 leading-normal">
+                <p className="text-[11px] text-[#6d685c] leading-normal">
                   In case of breakdown, vehicle delay, or accident, trigger the SOS. 
                   This alerts all cooperative farmers on the route and sends a notification to the Operations Admin.
                 </p>
@@ -597,14 +597,14 @@ export default function DriverTripPage() {
 
             {/* Right Side: High Fidelity SVG Journey Map */}
             <div className="space-y-4">
-              <section className="rounded-xl border border-stone-200 bg-white p-5 shadow-panel flex flex-col">
+              <section className="rounded-xl border border-[#ded7c7] bg-[#fffdf8] p-5 shadow-panel flex flex-col">
                 <div className="flex justify-between items-center mb-3">
-                  <h3 className="text-xs font-black text-soil uppercase tracking-wider">Journey Route Visualizer</h3>
-                  <span className="text-[10px] font-bold text-stone-400">Interactive Map</span>
+                  <h3 className="text-xs font-black text-[#3f4b2d] uppercase tracking-wider">Journey Route Visualizer</h3>
+                  <span className="text-[10px] font-bold text-[#969080]">Interactive Map</span>
                 </div>
 
                 {/* High Fidelity SVG Map */}
-                <div className="relative rounded-xl border border-stone-150 bg-[#edf2e8] p-2 overflow-hidden shadow-inner">
+                <div className="relative rounded-xl border border-[#ded7c7] bg-[#edf2e8] p-2 overflow-hidden shadow-inner">
                   <svg 
                     viewBox="0 0 500 300" 
                     className="w-full h-auto"
@@ -704,7 +704,7 @@ export default function DriverTripPage() {
                             fill="#2e251b" 
                             fontSize="9" 
                             fontWeight="bold"
-                            className="bg-white px-1 py-0.5 rounded shadow-sm"
+                            className="bg-[#fffdf8] px-1 py-0.5 rounded shadow-sm"
                           >
                             {pt.label}
                           </text>
@@ -728,7 +728,7 @@ export default function DriverTripPage() {
                   </svg>
 
                   {/* Map Floating Legend */}
-                  <div className="absolute bottom-2 left-2 bg-white/90 backdrop-blur-sm rounded-lg p-2 border border-stone-200/50 text-[9px] font-bold space-y-1 shadow">
+                  <div className="absolute bottom-2 left-2 bg-[#fffdf8]/90 backdrop-blur-sm rounded-lg p-2 border border-[#ded7c7]/50 text-[9px] font-bold space-y-1 shadow">
                     <div className="flex items-center gap-1.5">
                       <span className="h-2 w-2 rounded-full bg-[#3b6045]" />
                       <span>Start Base</span>
@@ -746,22 +746,22 @@ export default function DriverTripPage() {
 
                 {/* Farmer Contact Details List */}
                 <div className="mt-4 space-y-2">
-                  <h4 className="text-xs font-black text-stone-400 uppercase tracking-wider">Farmer Contacts</h4>
+                  <h4 className="text-xs font-black text-[#969080] uppercase tracking-wider">Farmer Contacts</h4>
                   <div className="space-y-2">
                     {contacts.map((contact, idx) => (
-                      <div key={idx} className="rounded-xl border border-stone-150 p-3 bg-white flex justify-between items-center text-xs">
+                      <div key={idx} className="rounded-xl border border-[#ded7c7] p-3 bg-[#fffdf8] flex justify-between items-center text-xs">
                         <div className="space-y-0.5">
                           <div className="flex items-center gap-1.5">
                             <span className="font-extrabold text-stone-800">{contact.name}</span>
-                            <span className="text-[9px] bg-soil/10 text-soil px-1.5 py-0.5 rounded font-mono uppercase">{contact.village}</span>
+                            <span className="text-[9px] bg-[#3f4b2d]/10 text-[#3f4b2d] px-1.5 py-0.5 rounded font-mono uppercase">{contact.village}</span>
                           </div>
-                          <p className="text-[10px] text-stone-500">
-                            Crops: <strong className="text-stone-700">{contact.crop} ({contact.weight} kg)</strong>
+                          <p className="text-[10px] text-[#6d685c]">
+                            Crops: <strong className="text-[#302d25]">{contact.crop} ({contact.weight} kg)</strong>
                           </p>
                         </div>
                         <a 
                           href={`tel:${contact.phone.replace(/\s+/g, '')}`} 
-                          className="flex items-center gap-1 bg-stone-50 border border-stone-200 hover:bg-stone-100 hover:text-soil px-2.5 py-1.5 rounded-lg text-stone-600 font-bold transition-all text-[11px]"
+                          className="flex items-center gap-1 bg-stone-50 border border-[#ded7c7] hover:bg-stone-100 hover:text-[#3f4b2d] px-2.5 py-1.5 rounded-lg text-[#6d685c] font-bold transition-all text-[11px]"
                         >
                           <Phone size={12} />
                           Call
@@ -778,3 +778,4 @@ export default function DriverTripPage() {
     </main>
   );
 }
+

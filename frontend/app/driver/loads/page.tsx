@@ -265,9 +265,9 @@ export default function DriverLoadsPage() {
     switch (type) {
       case "contract_won":
         return {
-          containerClass: "border-l-4 border-l-field border-field/30 bg-[#f7fbf7] hover:bg-[#eff7ef] shadow-sm",
-          titleClass: "text-field font-black",
-          badgeColor: "bg-field",
+          containerClass: "border-l-4 border-l-field border-[#667449]/30 bg-[#f7fbf7] hover:bg-[#eff7ef] shadow-sm",
+          titleClass: "text-[#667449] font-black",
+          badgeColor: "bg-[#667449]",
           icon: "🎉"
         };
       case "bid":
@@ -286,8 +286,8 @@ export default function DriverLoadsPage() {
         };
       default:
         return {
-          containerClass: "border-l-4 border-l-stone-400 border-stone-200 bg-stone-50 hover:bg-stone-100/85 shadow-sm",
-          titleClass: "text-stone-850 font-bold",
+          containerClass: "border-l-4 border-l-stone-400 border-[#ded7c7] bg-stone-50 hover:bg-stone-100/85 shadow-sm",
+          titleClass: "text-[#302d25] font-bold",
           badgeColor: "bg-stone-400",
           icon: "🔔"
         };
@@ -318,57 +318,91 @@ export default function DriverLoadsPage() {
     }
   };
 
-  // Load bundles & assign coordinates
+  // Load bundles & assign coordinates dynamically from live farmer bookings
   useEffect(() => {
     async function getBundles() {
       if (!user) return;
       try {
-        const { data } = await supabase.from("bundles").select("*").order("created_at", { ascending: false });
-        if (data && data.length > 0) {
-          setBundles(data.map(b => ({
-            id: b.id,
-            pickup: "Melma Cooperative Hub",
-            pickupLat: 12.832,
-            pickupLon: 79.701,
-            destination: b.destination || "Koyambedu Mandi",
-            weight: b.total_weight_kg || 1200,
-            crop: "Tomato (900kg), Brinjal (300kg)",
-            earnings: (b.estimated_savings || 2800) * 1.5,
-            distance: 54.2,
-            fuel: 600,
-            waypoints: [
-              { village: "Melma Village Hub", farmer: "Arumugam", crop: "Tomato", weightKg: 400, phone: "+91 90030 11224", time: "Today, 5:30 PM", lat: 12.832, lon: 79.701 },
-              { village: "Athur Village Hub", farmer: "Meena", crop: "Tomato", weightKg: 320, phone: "+91 94441 22009", time: "Today, 5:45 PM", lat: 12.810, lon: 79.740 },
-              { village: "Sevoor Village Hub", farmer: "Rafiq", crop: "Brinjal", weightKg: 250, phone: "+91 81221 47770", time: "Today, 6:10 PM", lat: 12.855, lon: 79.680 }
-            ]
-          })));
-        } else {
-          setBundles([
-            {
-              id: "KB1024",
-              pickup: "Melma Farmers Pool",
-              pickupLat: 12.832,
-              pickupLon: 79.701,
-              destination: "Koyambedu Wholesale Market, Chennai",
-              weight: 1200,
-              crop: "Tomato (900kg), Brinjal (300kg)",
-              earnings: 4350,
-              distance: 54.2,
-              fuel: 580,
-              waypoints: [
-                { village: "Melma Village Hub", farmer: "Arumugam", crop: "Tomato", weightKg: 400, phone: "+91 90030 11224", time: "Today, 5:30 PM", lat: 12.832, lon: 79.701 },
-                { village: "Athur Village Hub", farmer: "Meena", crop: "Tomato", weightKg: 320, phone: "+91 94441 22009", time: "Today, 5:45 PM", lat: 12.810, lon: 79.740 },
-                { village: "Sevoor Village Hub", farmer: "Rafiq", crop: "Brinjal", weightKg: 250, phone: "+91 81221 47770", time: "Today, 6:10 PM", lat: 12.855, lon: 79.680 }
-              ]
-            }
-          ]);
+        const VILLAGE_COORDS: Record<string, { lat: number; lon: number }> = {
+          "melma": { lat: 12.832, lon: 79.701 },
+          "athur": { lat: 12.810, lon: 79.740 },
+          "sevoor": { lat: 12.855, lon: 79.680 },
+          "kilambakkam": { lat: 12.860, lon: 80.070 }
+        };
+
+        const allOrders = await api.getOrders();
+        // Pick orders that are pending driver assignment or cluster forming
+        const pendingOrders = allOrders.filter(
+          o => o.status === "Pending" || o.status === "Cluster Forming"
+        );
+
+        if (pendingOrders.length === 0) {
+          setBundles([]);
+          return;
         }
+
+        // Group orders by destination
+        const groups: Record<string, typeof pendingOrders> = {};
+        pendingOrders.forEach(o => {
+          const dest = o.destination || "Koyambedu Mandi";
+          groups[dest] = groups[dest] || [];
+          groups[dest].push(o);
+        });
+
+        const computedBundles = Object.entries(groups).map(([dest, ordersInGroup]) => {
+          const waypoints = ordersInGroup.map(o => {
+            const cleanVillage = o.village.trim().toLowerCase();
+            const coords = VILLAGE_COORDS[cleanVillage] || {
+              lat: 12.832 + (Math.random() - 0.5) * 0.05,
+              lon: 79.701 + (Math.random() - 0.5) * 0.05
+            };
+            return {
+              village: `${o.village} Village Hub`,
+              farmer: o.farmerName,
+              crop: o.crop,
+              weightKg: o.weightKg,
+              phone: o.phone,
+              time: o.pickupTime || "Today, 5:30 PM",
+              lat: coords.lat,
+              lon: coords.lon
+            };
+          });
+
+          const totalWeight = waypoints.reduce((sum, wp) => sum + wp.weightKg, 0);
+          const totalEarnings = ordersInGroup.reduce((sum, o) => sum + (o.sharedCost || o.weightKg * 3.6), 0);
+          const firstWp = waypoints[0] || { lat: 12.832, lon: 79.701 };
+
+          // Build dynamic crop details text
+          const cropSummary: Record<string, number> = {};
+          waypoints.forEach(wp => {
+            cropSummary[wp.crop] = (cropSummary[wp.crop] || 0) + wp.weightKg;
+          });
+          const cropText = Object.entries(cropSummary)
+            .map(([crop, w]) => `${crop} (${w}kg)`)
+            .join(", ");
+
+          return {
+            id: ordersInGroup[0].id || `KB-${Date.now()}`,
+            pickup: `${ordersInGroup[0].village} Cooperative Pool`,
+            pickupLat: firstWp.lat,
+            pickupLon: firstWp.lon,
+            destination: dest,
+            weight: totalWeight,
+            crop: cropText || "Mixed Crops",
+            earnings: Math.round(totalEarnings),
+            distance: 54.2,
+            fuel: Math.round(totalWeight * 0.48),
+            waypoints
+          };
+        });
+
+        setBundles(computedBundles);
       } catch (err) {
-        console.error(err);
+        console.error("Error loading active dynamic bundles:", err);
       }
     }
     getBundles();
-  }, [user]);
+  }, [user, gpsActive, driverLocation, maxRadiusKm]);
 
   // UNLIMITED RE-BIDDING SUBMISSION (CAN BE CALLED AS MANY TIMES AS DRIVER WANTS WHILE TIMER > 0)
   const submitOrUpdateBid = async (e?: React.FormEvent) => {
@@ -398,14 +432,25 @@ export default function DriverLoadsPage() {
     setBidsFeed(updatedFeed);
 
     try {
+      const bidId = `BID-${Date.now()}`;
       await supabase.from("bids").insert({
-        id: `BID-${Date.now()}`,
+        id: bidId,
         bundle_id: selectedBundle.id,
         driver_id: user.driverId || user.id,
         driver_name: user.name,
         vehicle: "Mini Truck",
         amount: amount,
         bid_amount: amount,
+        reliability_score: user.reliability_score || 96,
+        status: "Open"
+      });
+      await api.submitBid({
+        id: bidId,
+        bundle_id: selectedBundle.id,
+        driver_id: user.driverId || user.id,
+        driver_name: user.name,
+        vehicle: user.vehicleType || "Mini Truck",
+        amount: amount,
         reliability_score: user.reliability_score || 96,
         status: "Open"
       });
@@ -546,8 +591,8 @@ export default function DriverLoadsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#fffaf0] flex items-center justify-center">
-        <p className="text-stone-500 font-semibold animate-pulse font-mono text-xs">Authenticating Driver...</p>
+      <div className="min-h-screen bg-[#f7f0df] flex items-center justify-center">
+        <p className="text-[#6d685c] font-semibold animate-pulse font-mono text-xs">Authenticating Driver...</p>
       </div>
     );
   }
@@ -562,41 +607,41 @@ export default function DriverLoadsPage() {
   });
 
   return (
-    <main className="min-h-screen bg-[#fffaf0] flex flex-col md:flex-row pb-12">
+    <main className="min-h-screen bg-[#f7f0df] flex flex-col md:flex-row pb-12">
       {/* Side Navigation panel */}
-      <aside className="w-full md:w-64 bg-white border-b md:border-r border-stone-200 p-5 flex flex-col justify-between">
+      <aside className="w-full md:w-64 bg-[#fffdf8] border-b md:border-r border-[#ded7c7] p-5 flex flex-col justify-between">
         <div className="space-y-6">
           <div>
             <div className="flex items-center gap-2">
-              <Truck className="text-soil animate-pulse" size={24} />
-              <span className="text-lg font-black text-soil tracking-wide">KrishiBundle Driver</span>
+              <img src="/logo-mark.png" alt="Harvo" className="w-8 h-8 object-contain" />
+              <span className="text-lg font-black text-[#3f4b2d] tracking-wide">HARVO</span>
             </div>
-            <p className="text-[10px] text-stone-400 font-bold uppercase mt-1">Driver Bidding Portal</p>
+            <p className="text-[10px] text-[#6d685c] font-bold uppercase mt-1">Driver Bidding Portal</p>
           </div>
 
-          <nav className="space-y-2 text-sm font-bold text-stone-600">
-            <Link href="/driver/loads" className="flex items-center gap-2.5 bg-soil/5 text-soil p-2.5 rounded-lg border border-soil/10">
+          <nav className="space-y-2 text-sm font-bold text-[#6d685c]">
+            <Link href="/driver/loads" className="flex items-center gap-2.5 bg-[#3f4b2d]/5 text-[#3f4b2d] p-2.5 rounded-lg border border-[#3f4b2d]/10">
               <Compass size={17} /> Available Loads
             </Link>
-            <Link href="/driver/trip" className="flex items-center gap-2.5 hover:bg-stone-50 p-2.5 rounded-lg hover:text-soil transition-all">
+            <Link href="/driver/trip" className="flex items-center gap-2.5 hover:bg-stone-50 p-2.5 rounded-lg hover:text-[#3f4b2d] transition-all">
               <MapPin size={17} /> Active Journey Map
             </Link>
-            <Link href="/driver/settings" className="flex items-center gap-2.5 hover:bg-stone-50 p-2.5 rounded-lg hover:text-soil transition-all">
+            <Link href="/driver/settings" className="flex items-center gap-2.5 hover:bg-stone-50 p-2.5 rounded-lg hover:text-[#3f4b2d] transition-all">
               <Settings size={17} /> Account Settings
             </Link>
           </nav>
 
           {/* Performance & Score panel */}
-          <div id="performance-metrics" className="rounded-xl border border-stone-150 p-4 bg-stone-50/50 space-y-2">
+          <div id="performance-metrics" className="rounded-xl border border-[#ded7c7] p-4 bg-stone-50/50 space-y-2">
             <div className="flex justify-between items-center text-xs">
-              <span className="font-bold text-stone-500 uppercase tracking-wider flex items-center gap-1">
+              <span className="font-bold text-[#6d685c] uppercase tracking-wider flex items-center gap-1">
                 <Award size={14} className="text-harvest" />
                 Reliability Score
               </span>
             </div>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl font-black text-soil">{user.reliability_score || 94}</span>
-              <span className="text-xs font-semibold text-stone-500">/ 100</span>
+              <span className="text-2xl font-black text-[#3f4b2d]">{user.reliability_score || 94}</span>
+              <span className="text-xs font-semibold text-[#6d685c]">/ 100</span>
             </div>
             <div className="flex items-center text-yellow-500 text-xs">
               <Star size={12} fill="currentColor" />
@@ -604,16 +649,16 @@ export default function DriverLoadsPage() {
               <Star size={12} fill="currentColor" />
               <Star size={12} fill="currentColor" />
               <Star size={12} fill="currentColor" className="opacity-80" />
-              <span className="ml-1 text-[10px] font-bold text-stone-500">(4.8 Rating)</span>
+              <span className="ml-1 text-[10px] font-bold text-[#6d685c]">(4.8 Rating)</span>
             </div>
-            <div className="pt-2 text-[10px] text-stone-500 border-t border-stone-200/50 grid grid-cols-2 gap-2">
+            <div className="pt-2 text-[10px] text-[#6d685c] border-t border-[#ded7c7]/50 grid grid-cols-2 gap-2">
               <div>
                 <p className="font-bold">Completed Trips</p>
-                <p className="font-black text-stone-700">{user.completed_trips || 24}</p>
+                <p className="font-black text-[#302d25]">{user.completed_trips || 24}</p>
               </div>
               <div>
                 <p className="font-bold">Bid Success</p>
-                <p className="font-black text-stone-700">82%</p>
+                <p className="font-black text-[#302d25]">82%</p>
               </div>
             </div>
           </div>
@@ -621,7 +666,7 @@ export default function DriverLoadsPage() {
 
         <button
           onClick={handleLogout}
-          className="focus-ring mt-6 w-full flex items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white py-2 text-xs font-bold text-stone-600 hover:bg-stone-50 transition-colors"
+          className="focus-ring mt-6 w-full flex items-center justify-center gap-2 rounded-lg border border-stone-300 bg-[#fffdf8] py-2 text-xs font-bold text-[#6d685c] hover:bg-stone-50 transition-colors"
         >
           <LogOut size={14} />
           Logout
@@ -632,29 +677,29 @@ export default function DriverLoadsPage() {
       <section className="flex-1 p-6 md:p-8 space-y-6 max-w-5xl">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <h1 className="text-2xl font-black text-soil uppercase tracking-wide">Available Loads (1-Min Live Auction)</h1>
-            <p className="text-xs text-stone-500">Edit & update your delivery bid as many times as you want before the 1-minute timer expires.</p>
+            <h1 className="text-2xl font-black text-[#3f4b2d] uppercase tracking-wide">Available Loads (1-Min Live Auction)</h1>
+            <p className="text-xs text-[#6d685c]">Edit & update your delivery bid as many times as you want before the 1-minute timer expires.</p>
           </div>
-          <span className="text-xs font-semibold text-stone-500">Welcome back, {user.name}</span>
+          <span className="text-xs font-semibold text-[#6d685c]">Welcome back, {user.name}</span>
         </div>
 
         {/* SECURE LIVE GPS TRACKING OPT-IN CONTROL CARD */}
         <section className={`rounded-xl border p-4 shadow-panel transition-all ${
-          gpsActive ? "border-field bg-field/5" : "border-stone-200 bg-white"
+          gpsActive ? "border-[#667449] bg-[#667449]/5" : "border-[#ded7c7] bg-[#fffdf8]"
         }`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className={`p-2.5 rounded-full ${gpsActive ? "bg-field text-white animate-pulse" : "bg-stone-100 text-stone-400"}`}>
+              <div className={`p-2.5 rounded-full ${gpsActive ? "bg-[#667449] text-white animate-pulse" : "bg-stone-100 text-[#969080]"}`}>
                 <Radio size={20} />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-black text-soil">📍 Live Driver GPS Dispatch</h3>
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-field bg-field/10 px-2 py-0.5 rounded-full">
+                  <h3 className="text-sm font-black text-[#3f4b2d]">📍 Live Driver GPS Dispatch</h3>
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#667449] bg-[#667449]/10 px-2 py-0.5 rounded-full">
                     <ShieldCheck size={11} /> Opt-In & Privacy Protected
                   </span>
                 </div>
-                <p className="text-xs text-stone-600 mt-0.5">{locationStatusMsg}</p>
+                <p className="text-xs text-[#6d685c] mt-0.5">{locationStatusMsg}</p>
               </div>
             </div>
 
@@ -665,7 +710,7 @@ export default function DriverLoadsPage() {
                 className={`focus-ring inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition-colors shadow-sm ${
                   gpsActive
                     ? "bg-chilli text-white hover:bg-chilli/90"
-                    : "bg-field text-white hover:bg-field/90"
+                    : "bg-[#667449] text-white hover:bg-[#667449]/90"
                 }`}
               >
                 <LocateFixed size={14} />
@@ -676,8 +721,8 @@ export default function DriverLoadsPage() {
 
           {/* RADIUS FILTER SLIDER */}
           {gpsActive && driverLocation && (
-            <div className="mt-4 pt-3 border-t border-stone-200 flex flex-wrap items-center justify-between gap-3 text-xs">
-              <div className="flex items-center gap-2 text-stone-700">
+            <div className="mt-4 pt-3 border-t border-[#ded7c7] flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-2 text-[#302d25]">
                 <span className="font-bold">Dispatch Search Radius:</span>
                 <div className="flex gap-1.5">
                   {[15, 30, 50, 100].map((r) => (
@@ -687,8 +732,8 @@ export default function DriverLoadsPage() {
                       onClick={() => setMaxRadiusKm(r)}
                       className={`px-2.5 py-1 rounded font-bold transition-all ${
                         maxRadiusKm === r
-                          ? "bg-soil text-white"
-                          : "bg-white border border-stone-300 text-stone-600 hover:bg-stone-50"
+                          ? "bg-[#3f4b2d] text-white"
+                          : "bg-[#fffdf8] border border-stone-300 text-[#6d685c] hover:bg-stone-50"
                       }`}
                     >
                       Within {r} km
@@ -697,19 +742,26 @@ export default function DriverLoadsPage() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 text-[11px] text-stone-500">
+              <div className="flex items-center gap-1.5 text-[11px] text-[#6d685c]">
                 <span className="font-semibold">Simulate GPS:</span>
                 <button
                   type="button"
                   onClick={() => setSimulatedLocation(12.832, 79.701, "Near Melma")}
-                  className="bg-white border border-stone-300 px-2 py-0.5 rounded font-mono hover:bg-stone-50 text-soil"
+                  className="bg-[#fffdf8] border border-stone-300 px-2 py-0.5 rounded font-mono hover:bg-stone-50 text-[#3f4b2d]"
                 >
                   Melma (0 km)
                 </button>
                 <button
                   type="button"
+                  onClick={() => setSimulatedLocation(12.860, 80.070, "Kilambakkam")}
+                  className="bg-[#fffdf8] border border-stone-300 px-2 py-0.5 rounded font-mono hover:bg-stone-50 text-[#3f4b2d]"
+                >
+                  Kilambakkam
+                </button>
+                <button
+                  type="button"
                   onClick={() => setSimulatedLocation(13.082, 80.270, "Chennai City")}
-                  className="bg-white border border-stone-300 px-2 py-0.5 rounded font-mono hover:bg-stone-50 text-soil"
+                  className="bg-[#fffdf8] border border-stone-300 px-2 py-0.5 rounded font-mono hover:bg-stone-50 text-[#3f4b2d]"
                 >
                   Chennai (54 km)
                 </button>
@@ -729,9 +781,9 @@ export default function DriverLoadsPage() {
           {/* Bundle Cards Container */}
           <div className="space-y-4">
             {filteredBundles.length === 0 ? (
-              <div className="rounded-xl border border-stone-200 bg-white p-8 text-center space-y-2">
+              <div className="rounded-xl border border-[#ded7c7] bg-[#fffdf8] p-8 text-center space-y-2">
                 <Compass className="mx-auto text-stone-300" size={36} />
-                <p className="text-sm font-bold text-soil">No loads found within {maxRadiusKm} km</p>
+                <p className="text-sm font-bold text-[#3f4b2d]">No loads found within {maxRadiusKm} km</p>
                 <button
                   type="button"
                   onClick={() => setMaxRadiusKm(100)}
@@ -754,72 +806,72 @@ export default function DriverLoadsPage() {
                   <div
                     key={bundle.id}
                     onClick={() => selectBundle(bundle)}
-                    className={`rounded-xl border p-5 shadow-panel cursor-pointer transition-all bg-white relative overflow-hidden group hover:border-river ${
+                    className={`rounded-xl border p-5 shadow-panel cursor-pointer transition-all bg-[#fffdf8] relative overflow-hidden group hover:border-river ${
                       selectedBundle?.id === bundle.id 
                         ? "border-river ring-2 ring-river/20 bg-river/5" 
-                        : "border-stone-200 hover:bg-stone-50/50"
+                        : "border-[#ded7c7] hover:bg-stone-50/50"
                     }`}
                   >
-                    <div className="flex flex-wrap justify-between items-center border-b border-stone-100 pb-3 gap-2">
+                    <div className="flex flex-wrap justify-between items-center border-b border-[#ded7c7] pb-3 gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="rounded-md bg-soil text-white font-extrabold text-xs px-2.5 py-1">
+                        <span className="rounded-md bg-[#3f4b2d] text-white font-extrabold text-xs px-2.5 py-1">
                           BUNDLE #{bundle.id}
                         </span>
                         
                         {/* 1-MINUTE LIVE AUCTION TIMER BADGE ON CARD */}
                         <span className={`inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${
                           cardClosed
-                            ? "bg-stone-200 text-stone-600 border-stone-300"
+                            ? "bg-stone-200 text-[#6d685c] border-stone-300"
                             : cardTimeLeft <= 15
                             ? "bg-chilli/15 text-chilli border-chilli/30 animate-pulse"
                             : cardTimeLeft <= 35
                             ? "bg-harvest/20 text-[#a36200] border-harvest/40"
-                            : "bg-field/15 text-field border-field/30"
+                            : "bg-[#667449]/15 text-[#667449] border-[#667449]/30"
                         }`}>
                           <Timer size={13} />
                           {cardClosed ? "Auction Closed" : `⏱️ Auction Closes: ${formatTimer(cardTimeLeft)}`}
                         </span>
 
                         {driverDistanceKm !== null && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-black text-field bg-field/15 px-2.5 py-0.5 rounded-full border border-field/20">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-black text-[#667449] bg-[#667449]/15 px-2.5 py-0.5 rounded-full border border-[#667449]/20">
                             📍 {driverDistanceKm} km
                           </span>
                         )}
                       </div>
 
-                      <span className="text-xs font-extrabold text-soil">
-                        Expected Payout: <strong className="text-field text-sm font-black">₹{bundle.earnings}</strong>
+                      <span className="text-xs font-extrabold text-[#3f4b2d]">
+                        Expected Payout: <strong className="text-[#667449] text-sm font-black">₹{bundle.earnings}</strong>
                       </span>
                     </div>
 
-                    <div className="mt-3 grid grid-cols-2 gap-3 text-xs text-stone-700">
+                    <div className="mt-3 grid grid-cols-2 gap-3 text-xs text-[#302d25]">
                       <div>
-                        <span className="text-[10px] uppercase font-bold text-stone-400 block">Pickup Route</span>
-                        <p className="font-bold text-soil flex items-center gap-1 mt-0.5">
-                          <MapPin size={13} className="text-field" /> Melma ➔ Athur ➔ Sevoor
+                        <span className="text-[10px] uppercase font-bold text-[#969080] block">Pickup Route</span>
+                        <p className="font-bold text-[#3f4b2d] flex items-center gap-1 mt-0.5">
+                          <MapPin size={13} className="text-[#667449]" /> Melma ➔ Athur ➔ Sevoor
                         </p>
                       </div>
                       <div>
-                        <span className="text-[10px] uppercase font-bold text-stone-400 block">Destination</span>
-                        <p className="font-bold text-soil flex items-center gap-1 mt-0.5">
+                        <span className="text-[10px] uppercase font-bold text-[#969080] block">Destination</span>
+                        <p className="font-bold text-[#3f4b2d] flex items-center gap-1 mt-0.5">
                           <MapPin size={13} className="text-chilli" /> {bundle.destination}
                         </p>
                       </div>
                       <div>
-                        <span className="text-[10px] uppercase font-bold text-stone-400 block">Total Cargo Payload</span>
-                        <p className="font-bold text-soil flex items-center gap-1 mt-0.5">
+                        <span className="text-[10px] uppercase font-bold text-[#969080] block">Total Cargo Payload</span>
+                        <p className="font-bold text-[#3f4b2d] flex items-center gap-1 mt-0.5">
                           <Scale size={13} className="text-harvest" /> {bundle.weight} kg (Tomato, Brinjal)
                         </p>
                       </div>
                       <div>
-                        <span className="text-[10px] uppercase font-bold text-stone-400 block">Trip Route Length</span>
-                        <p className="font-bold text-soil flex items-center gap-1 mt-0.5">
+                        <span className="text-[10px] uppercase font-bold text-[#969080] block">Trip Route Length</span>
+                        <p className="font-bold text-[#3f4b2d] flex items-center gap-1 mt-0.5">
                           <Navigation size={13} className="text-river" /> {bundle.distance} km
                         </p>
                       </div>
                     </div>
 
-                    <div className="mt-3.5 pt-2.5 border-t border-stone-100 flex items-center justify-between text-xs font-bold text-river">
+                    <div className="mt-3.5 pt-2.5 border-t border-[#ded7c7] flex items-center justify-between text-xs font-bold text-river">
                       <span className="flex items-center gap-1">
                         <Edit3 size={13} /> Click to view details, live competitor bids & edit your quote
                       </span>
@@ -835,27 +887,27 @@ export default function DriverLoadsPage() {
             {/* DETAILED LOAD VIEW MODAL & UNLIMITED RE-BIDDING INTERFACE */}
             {selectedBundle && (
               <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-fadeIn">
-                <div className="relative w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl border border-stone-200 text-left space-y-6">
+                <div className="relative w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl bg-[#fffdf8] p-6 shadow-2xl border border-[#ded7c7] text-left space-y-6">
                   {/* Modal Header */}
-                  <div className="flex items-center justify-between border-b border-stone-200 pb-4">
+                  <div className="flex items-center justify-between border-b border-[#ded7c7] pb-4">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-xl font-black text-soil uppercase tracking-wide">
+                        <h3 className="text-xl font-black text-[#3f4b2d] uppercase tracking-wide">
                           Load Manifest & 1-Min Auction
                         </h3>
-                        <span className="rounded-md bg-soil text-white font-extrabold text-xs px-2.5 py-1">
+                        <span className="rounded-md bg-[#3f4b2d] text-white font-extrabold text-xs px-2.5 py-1">
                           #{selectedBundle.id}
                         </span>
 
                         {/* PROMINENT 1-MINUTE AUCTION TIMER DISPLAY */}
                         <span className={`inline-flex items-center gap-1 text-xs font-extrabold px-3 py-1 rounded-full border shadow-sm ${
                           auctionClosed
-                            ? "bg-stone-200 text-stone-600 border-stone-300"
+                            ? "bg-stone-200 text-[#6d685c] border-stone-300"
                             : timeLeft <= 15
                             ? "bg-chilli text-white border-chilli animate-pulse"
                             : timeLeft <= 35
-                            ? "bg-harvest text-soil border-harvest/50 font-black"
-                            : "bg-field/15 text-field border-field/30"
+                            ? "bg-harvest text-[#3f4b2d] border-harvest/50 font-black"
+                            : "bg-[#667449]/15 text-[#667449] border-[#667449]/30"
                         }`}>
                           <Timer size={14} />
                           {auctionClosed ? "Auction Closed (0:00)" : `⏱️ Time Left: ${formatTimer(timeLeft)}`}
@@ -864,19 +916,19 @@ export default function DriverLoadsPage() {
                         <button
                           type="button"
                           onClick={resetAuctionTimer}
-                          className="p-1 rounded-lg border border-stone-300 bg-stone-50 text-stone-600 hover:bg-stone-100 transition-colors text-xs flex items-center gap-1 font-bold"
+                          className="p-1 rounded-lg border border-stone-300 bg-stone-50 text-[#6d685c] hover:bg-stone-100 transition-colors text-xs flex items-center gap-1 font-bold"
                           title="Reset 1-minute timer for testing"
                         >
                           <RefreshCw size={12} /> Reset 60s
                         </button>
                       </div>
-                      <p className="text-xs text-stone-500 mt-1">
+                      <p className="text-xs text-[#6d685c] mt-1">
                         Inspect live competitor quotes, lower your bid as many times as you want before 1-min timer expires!
                       </p>
                     </div>
                     <button
                       onClick={handleCloseBid}
-                      className="rounded-full p-2 text-stone-400 hover:bg-stone-100 hover:text-stone-700 transition-colors"
+                      className="rounded-full p-2 text-[#969080] hover:bg-stone-100 hover:text-[#302d25] transition-colors"
                       title="Close"
                     >
                       <X size={20} />
@@ -884,9 +936,9 @@ export default function DriverLoadsPage() {
                   </div>
 
                   {/* 1. INDIVIDUAL CROP DETAILS */}
-                  <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-4">
-                    <h4 className="text-xs font-black text-soil uppercase tracking-wider flex items-center gap-2 mb-3">
-                      <Package size={16} className="text-field" /> 1. Individual Crop Breakdown ({selectedBundle.weight} kg Total Cargo)
+                  <div className="rounded-xl border border-[#ded7c7] bg-stone-50/70 p-4">
+                    <h4 className="text-xs font-black text-[#3f4b2d] uppercase tracking-wider flex items-center gap-2 mb-3">
+                      <Package size={16} className="text-[#667449]" /> 1. Individual Crop Breakdown ({selectedBundle.weight} kg Total Cargo)
                     </h4>
                     <div className="grid gap-3 sm:grid-cols-3">
                       {(selectedBundle.waypoints || [
@@ -894,38 +946,38 @@ export default function DriverLoadsPage() {
                         { village: "Athur Village Hub", farmer: "Meena", crop: "Tomato", weightKg: 320, phone: "+91 94441 22009" },
                         { village: "Sevoor Village Hub", farmer: "Rafiq", crop: "Brinjal", weightKg: 250, phone: "+91 81221 47770" }
                       ]).map((item: any, idx: number) => (
-                        <div key={idx} className="rounded-lg border border-stone-200 bg-white p-3 shadow-xs">
+                        <div key={idx} className="rounded-lg border border-[#ded7c7] bg-[#fffdf8] p-3 shadow-xs">
                           <div className="flex items-center justify-between">
-                            <span className="font-extrabold text-soil text-sm">{item.crop}</span>
-                            <span className="text-xs font-extrabold text-field bg-field/10 px-2 py-0.5 rounded">
+                            <span className="font-extrabold text-[#3f4b2d] text-sm">{item.crop}</span>
+                            <span className="text-xs font-extrabold text-[#667449] bg-[#667449]/10 px-2 py-0.5 rounded">
                               {item.weightKg} kg
                             </span>
                           </div>
-                          <p className="text-xs text-stone-600 mt-1.5">
-                            <span className="text-stone-400 font-semibold">Farmer:</span> {item.farmer}
+                          <p className="text-xs text-[#6d685c] mt-1.5">
+                            <span className="text-[#969080] font-semibold">Farmer:</span> {item.farmer}
                           </p>
-                          <p className="text-xs text-stone-600">
-                            <span className="text-stone-400 font-semibold">Village:</span> {item.village}
+                          <p className="text-xs text-[#6d685c]">
+                            <span className="text-[#969080] font-semibold">Village:</span> {item.village}
                           </p>
-                          <p className="text-[11px] text-stone-400 mt-0.5 font-mono">{item.phone}</p>
+                          <p className="text-[11px] text-[#969080] mt-0.5 font-mono">{item.phone}</p>
                         </div>
                       ))}
                     </div>
 
-                    <div className="mt-3 pt-3 border-t border-stone-200/80 flex flex-wrap gap-2 items-center text-xs">
-                      <span className="font-bold text-stone-500">Aggregated Crop Totals:</span>
-                      <span className="bg-soil text-white px-2.5 py-1 rounded-md font-extrabold">
+                    <div className="mt-3 pt-3 border-t border-[#ded7c7]/80 flex flex-wrap gap-2 items-center text-xs">
+                      <span className="font-bold text-[#6d685c]">Aggregated Crop Totals:</span>
+                      <span className="bg-[#3f4b2d] text-white px-2.5 py-1 rounded-md font-extrabold">
                         Tomato: 720 kg
                       </span>
-                      <span className="bg-soil text-white px-2.5 py-1 rounded-md font-extrabold">
+                      <span className="bg-[#3f4b2d] text-white px-2.5 py-1 rounded-md font-extrabold">
                         Brinjal: 250 kg
                       </span>
                     </div>
                   </div>
 
                   {/* 2. EXACT CLEAR PATH / WAYPOINTS SEQUENCE */}
-                  <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-4">
-                    <h4 className="text-xs font-black text-soil uppercase tracking-wider flex items-center gap-2 mb-3.5">
+                  <div className="rounded-xl border border-[#ded7c7] bg-stone-50/70 p-4">
+                    <h4 className="text-xs font-black text-[#3f4b2d] uppercase tracking-wider flex items-center gap-2 mb-3.5">
                       <Navigation size={16} className="text-river" /> 2. Exact Waypoint Path & Pickup Sequence
                     </h4>
                     
@@ -937,7 +989,7 @@ export default function DriverLoadsPage() {
                           </div>
                           <div>
                             <p className="text-xs font-extrabold text-river">Driver Current GPS Position</p>
-                            <p className="text-xs text-stone-600">
+                            <p className="text-xs text-[#6d685c]">
                               Coordinates: ({driverLocation.lat.toFixed(3)}, {driverLocation.lon.toFixed(3)}) • {getDistanceInKm(driverLocation.lat, driverLocation.lon, 12.832, 79.701)} km to Stop 1
                             </p>
                           </div>
@@ -946,37 +998,37 @@ export default function DriverLoadsPage() {
 
                       {/* Waypoint 1 */}
                       <div className="relative flex items-start gap-3">
-                        <div className="absolute -left-6 top-0.5 h-5 w-5 rounded-full bg-field text-white flex items-center justify-center text-[10px] font-bold ring-4 ring-white">
+                        <div className="absolute -left-6 top-0.5 h-5 w-5 rounded-full bg-[#667449] text-white flex items-center justify-center text-[10px] font-bold ring-4 ring-white">
                           1
                         </div>
                         <div>
-                          <p className="text-xs font-extrabold text-soil">Pickup Stop 1: Melma Village Hub</p>
-                          <p className="text-xs text-stone-600">Farmer Arumugam (+91 90030 11224) • Cargo: 400 kg Tomato</p>
-                          <span className="text-[10px] text-stone-400 font-mono">Scheduled: Today, 5:30 PM</span>
+                          <p className="text-xs font-extrabold text-[#3f4b2d]">Pickup Stop 1: Melma Village Hub</p>
+                          <p className="text-xs text-[#6d685c]">Farmer Arumugam (+91 90030 11224) • Cargo: 400 kg Tomato</p>
+                          <span className="text-[10px] text-[#969080] font-mono">Scheduled: Today, 5:30 PM</span>
                         </div>
                       </div>
 
                       {/* Waypoint 2 */}
                       <div className="relative flex items-start gap-3">
-                        <div className="absolute -left-6 top-0.5 h-5 w-5 rounded-full bg-field text-white flex items-center justify-center text-[10px] font-bold ring-4 ring-white">
+                        <div className="absolute -left-6 top-0.5 h-5 w-5 rounded-full bg-[#667449] text-white flex items-center justify-center text-[10px] font-bold ring-4 ring-white">
                           2
                         </div>
                         <div>
-                          <p className="text-xs font-extrabold text-soil">Pickup Stop 2: Athur Village Hub</p>
-                          <p className="text-xs text-stone-600">Farmer Meena (+91 94441 22009) • Cargo: 320 kg Tomato</p>
-                          <span className="text-[10px] text-stone-400 font-mono">Scheduled: Today, 5:45 PM (+4.2 km from Stop 1)</span>
+                          <p className="text-xs font-extrabold text-[#3f4b2d]">Pickup Stop 2: Athur Village Hub</p>
+                          <p className="text-xs text-[#6d685c]">Farmer Meena (+91 94441 22009) • Cargo: 320 kg Tomato</p>
+                          <span className="text-[10px] text-[#969080] font-mono">Scheduled: Today, 5:45 PM (+4.2 km from Stop 1)</span>
                         </div>
                       </div>
 
                       {/* Waypoint 3 */}
                       <div className="relative flex items-start gap-3">
-                        <div className="absolute -left-6 top-0.5 h-5 w-5 rounded-full bg-field text-white flex items-center justify-center text-[10px] font-bold ring-4 ring-white">
+                        <div className="absolute -left-6 top-0.5 h-5 w-5 rounded-full bg-[#667449] text-white flex items-center justify-center text-[10px] font-bold ring-4 ring-white">
                           3
                         </div>
                         <div>
-                          <p className="text-xs font-extrabold text-soil">Pickup Stop 3: Sevoor Village Hub</p>
-                          <p className="text-xs text-stone-600">Farmer Rafiq (+91 81221 47770) • Cargo: 250 kg Brinjal</p>
-                          <span className="text-[10px] text-stone-400 font-mono">Scheduled: Today, 6:10 PM (+6.8 km from Stop 2)</span>
+                          <p className="text-xs font-extrabold text-[#3f4b2d]">Pickup Stop 3: Sevoor Village Hub</p>
+                          <p className="text-xs text-[#6d685c]">Farmer Rafiq (+91 81221 47770) • Cargo: 250 kg Brinjal</p>
+                          <span className="text-[10px] text-[#969080] font-mono">Scheduled: Today, 6:10 PM (+6.8 km from Stop 2)</span>
                         </div>
                       </div>
 
@@ -987,8 +1039,8 @@ export default function DriverLoadsPage() {
                         </div>
                         <div>
                           <p className="text-xs font-extrabold text-chilli">Final Destination: {selectedBundle.destination}</p>
-                          <p className="text-xs text-stone-600">Wholesale Mandi Unload Gate • Total Unload Cargo: {selectedBundle.weight} kg</p>
-                          <span className="text-[10px] text-stone-400 font-mono">Est. Delivery: Today, 8:00 PM</span>
+                          <p className="text-xs text-[#6d685c]">Wholesale Mandi Unload Gate • Total Unload Cargo: {selectedBundle.weight} kg</p>
+                          <span className="text-[10px] text-[#969080] font-mono">Est. Delivery: Today, 8:00 PM</span>
                         </div>
                       </div>
                     </div>
@@ -996,40 +1048,40 @@ export default function DriverLoadsPage() {
 
                   {/* 3. TRAVEL METRICS & EXPECTED PAYOUT */}
                   <div className="grid gap-3 sm:grid-cols-3">
-                    <div className="rounded-xl bg-stone-100 p-3.5 text-center border border-stone-200">
-                      <span className="text-[11px] font-bold text-stone-500 block uppercase tracking-wider">Distance Covered</span>
-                      <span className="text-base font-black text-soil flex items-center justify-center gap-1 mt-0.5">
+                    <div className="rounded-xl bg-stone-100 p-3.5 text-center border border-[#ded7c7]">
+                      <span className="text-[11px] font-bold text-[#6d685c] block uppercase tracking-wider">Distance Covered</span>
+                      <span className="text-base font-black text-[#3f4b2d] flex items-center justify-center gap-1 mt-0.5">
                         <Navigation size={16} className="text-river" /> {selectedBundle.distance} km
                       </span>
                     </div>
-                    <div className="rounded-xl bg-stone-100 p-3.5 text-center border border-stone-200">
-                      <span className="text-[11px] font-bold text-stone-500 block uppercase tracking-wider">Est. Drive Time</span>
-                      <span className="text-base font-black text-soil flex items-center justify-center gap-1 mt-0.5">
+                    <div className="rounded-xl bg-stone-100 p-3.5 text-center border border-[#ded7c7]">
+                      <span className="text-[11px] font-bold text-[#6d685c] block uppercase tracking-wider">Est. Drive Time</span>
+                      <span className="text-base font-black text-[#3f4b2d] flex items-center justify-center gap-1 mt-0.5">
                         <Clock size={16} className="text-harvest" /> 1 hr 40 mins
                       </span>
                     </div>
                     <div className="rounded-xl bg-harvest/15 p-3.5 text-center border border-harvest/30">
-                      <span className="text-[11px] font-bold text-soil block uppercase tracking-wider">Expected Payout</span>
-                      <span className="text-xl font-black text-soil flex items-center justify-center gap-1 mt-0.5">
+                      <span className="text-[11px] font-bold text-[#3f4b2d] block uppercase tracking-wider">Expected Payout</span>
+                      <span className="text-xl font-black text-[#3f4b2d] flex items-center justify-center gap-1 mt-0.5">
                         ₹{selectedBundle.earnings}
                       </span>
                     </div>
                   </div>
 
                   {/* FEATURE REQUEST: LIVE COMPETITOR BIDS TRANSPARENCY TABLE INSIDE MODAL */}
-                  <div className="rounded-xl border border-stone-200 bg-stone-50/80 p-4 space-y-3">
+                  <div className="rounded-xl border border-[#ded7c7] bg-stone-50/80 p-4 space-y-3">
                     <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-black text-soil uppercase tracking-wider flex items-center gap-2">
-                        <Users size={16} className="text-soil" /> 3. Live Driver Bids Feed ({bidsFeed.length} Drivers Bidding)
+                      <h4 className="text-xs font-black text-[#3f4b2d] uppercase tracking-wider flex items-center gap-2">
+                        <Users size={16} className="text-[#3f4b2d]" /> 3. Live Driver Bids Feed ({bidsFeed.length} Drivers Bidding)
                       </h4>
-                      <span className="text-xs font-extrabold text-stone-600">
-                        Current Lowest Bid: <strong className="text-field text-sm font-black">₹{lowestBidValue === Infinity ? "—" : lowestBidValue.toLocaleString("en-IN")}</strong>
+                      <span className="text-xs font-extrabold text-[#6d685c]">
+                        Current Lowest Bid: <strong className="text-[#667449] text-sm font-black">₹{lowestBidValue === Infinity ? "—" : lowestBidValue.toLocaleString("en-IN")}</strong>
                       </span>
                     </div>
 
-                    <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white shadow-xs">
+                    <div className="overflow-x-auto rounded-lg border border-[#ded7c7] bg-[#fffdf8] shadow-xs">
                       <table className="w-full text-left text-xs">
-                        <thead className="text-stone-500 uppercase text-[10px] tracking-wider bg-stone-100/70 border-b border-stone-200">
+                        <thead className="text-[#6d685c] uppercase text-[10px] tracking-wider bg-stone-100/70 border-b border-[#ded7c7]">
                           <tr>
                             <th className="py-2 px-3">Driver Name</th>
                             <th>Vehicle Model</th>
@@ -1042,19 +1094,19 @@ export default function DriverLoadsPage() {
                           {bidsFeed.map((bid, i) => {
                             const isUser = bid.driverName.includes("(Your Quote)");
                             return (
-                              <tr key={i} className={`transition-colors ${isUser ? "bg-field/15 font-bold text-soil" : "hover:bg-stone-50"}`}>
-                                <td className="py-2.5 px-3 font-bold text-soil flex items-center gap-1.5">
+                              <tr key={i} className={`transition-colors ${isUser ? "bg-[#667449]/15 font-bold text-[#3f4b2d]" : "hover:bg-stone-50"}`}>
+                                <td className="py-2.5 px-3 font-bold text-[#3f4b2d] flex items-center gap-1.5">
                                   {isUser ? "👤" : "🚚"}
-                                  <span className={isUser ? "text-field font-extrabold" : "text-stone-800"}>{bid.driverName}</span>
+                                  <span className={isUser ? "text-[#667449] font-extrabold" : "text-stone-800"}>{bid.driverName}</span>
                                 </td>
-                                <td className="text-stone-600">{bid.vehicle}</td>
-                                <td className="font-extrabold text-soil text-sm">₹{bid.amount.toLocaleString("en-IN")}</td>
+                                <td className="text-[#6d685c]">{bid.vehicle}</td>
+                                <td className="font-extrabold text-[#3f4b2d] text-sm">₹{bid.amount.toLocaleString("en-IN")}</td>
                                 <td>
-                                  <span className="bg-field/10 text-field px-2 py-0.5 rounded font-extrabold text-[10px]">
+                                  <span className="bg-[#667449]/10 text-[#667449] px-2 py-0.5 rounded font-extrabold text-[10px]">
                                     {bid.reliability}%
                                   </span>
                                 </td>
-                                <td className="text-[10px] text-stone-400 font-mono pr-3">{bid.timestamp}</td>
+                                <td className="text-[10px] text-[#969080] font-mono pr-3">{bid.timestamp}</td>
                               </tr>
                             );
                           })}
@@ -1064,20 +1116,20 @@ export default function DriverLoadsPage() {
                   </div>
 
                   {/* UNLIMITED RE-BIDDING FORM */}
-                  <form onSubmit={submitOrUpdateBid} className="rounded-xl border border-stone-300 bg-white p-4 space-y-3 shadow-sm">
+                  <form onSubmit={submitOrUpdateBid} className="rounded-xl border border-stone-300 bg-[#fffdf8] p-4 space-y-3 shadow-sm">
                     <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-black text-soil uppercase tracking-wider flex items-center gap-1.5">
+                      <h4 className="text-xs font-black text-[#3f4b2d] uppercase tracking-wider flex items-center gap-1.5">
                         <Edit3 size={15} className="text-harvest" />
                         {hasBidBefore ? "Edit & Update Your Delivery Quote" : "Enter Your Delivery Bid Quote"}
                       </h4>
-                      <span className="text-xs font-bold text-stone-600">
+                      <span className="text-xs font-bold text-[#6d685c]">
                         {auctionClosed ? "Auction Closed" : `⏱️ Time Remaining: ${formatTimer(timeLeft)}`}
                       </span>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3">
                       <div className="relative flex-1 min-w-[200px]">
-                        <span className="absolute left-3 top-2.5 text-stone-400 font-bold text-sm">₹</span>
+                        <span className="absolute left-3 top-2.5 text-[#969080] font-bold text-sm">₹</span>
                         <input
                           type="number"
                           min="1000"
@@ -1086,7 +1138,7 @@ export default function DriverLoadsPage() {
                           value={driverBid}
                           disabled={auctionClosed || timeLeft <= 0}
                           onChange={(e) => setDriverBid(e.target.value)}
-                          className="focus-ring w-full rounded-lg border border-stone-300 pl-7 pr-3 py-2 text-sm text-soil font-extrabold outline-none"
+                          className="focus-ring w-full rounded-lg border border-stone-300 pl-7 pr-3 py-2 text-sm text-[#3f4b2d] font-extrabold outline-none"
                           required
                         />
                       </div>
@@ -1101,8 +1153,8 @@ export default function DriverLoadsPage() {
                             onClick={() => setDriverBid(String(preset))}
                             className={`px-3 py-2 rounded-lg text-xs font-bold border transition-colors ${
                               Number(driverBid) === preset
-                                ? "bg-soil text-white border-soil"
-                                : "bg-stone-50 border-stone-300 text-stone-700 hover:bg-stone-100 disabled:opacity-40"
+                                ? "bg-[#3f4b2d] text-white border-[#3f4b2d]"
+                                : "bg-stone-50 border-stone-300 text-[#302d25] hover:bg-stone-100 disabled:opacity-40"
                             }`}
                           >
                             ₹{preset}
@@ -1113,7 +1165,7 @@ export default function DriverLoadsPage() {
                       <button
                         type="submit"
                         disabled={auctionClosed || timeLeft <= 0 || !driverBid}
-                        className="focus-ring bg-soil text-white px-5 py-2 text-sm font-extrabold rounded-lg hover:bg-soil/95 transition-all disabled:opacity-50 shadow-sm"
+                        className="focus-ring bg-[#3f4b2d] text-white px-5 py-2 text-sm font-extrabold rounded-lg hover:bg-[#3f4b2d]/95 transition-all disabled:opacity-50 shadow-sm"
                       >
                         {hasBidBefore ? "Update Bid" : "Submit Bid"}
                       </button>
@@ -1121,7 +1173,7 @@ export default function DriverLoadsPage() {
 
                     {/* Notice Banner */}
                     {bidUpdatedNotice && (
-                      <div className="p-2.5 rounded-lg bg-field/10 border border-field/20 text-xs font-extrabold text-field flex items-center gap-2 animate-fadeIn">
+                      <div className="p-2.5 rounded-lg bg-[#667449]/10 border border-[#667449]/20 text-xs font-extrabold text-[#667449] flex items-center gap-2 animate-fadeIn">
                         <CheckCircle size={15} /> {bidUpdatedNotice}
                       </div>
                     )}
@@ -1129,9 +1181,9 @@ export default function DriverLoadsPage() {
                     {/* Live Bid Status Indicator */}
                     {bidsFeed.length > 0 && (
                       <div className="mt-3 flex items-center justify-between p-3 rounded-lg border text-xs">
-                        <span className="font-bold text-stone-600">My Live Bid Status:</span>
+                        <span className="font-bold text-[#6d685c]">My Live Bid Status:</span>
                         {isLowest ? (
-                          <span className="inline-flex items-center gap-1.5 font-black text-field bg-field/10 border border-field/20 px-3 py-1 rounded-full uppercase tracking-wider">
+                          <span className="inline-flex items-center gap-1.5 font-black text-[#667449] bg-[#667449]/10 border border-[#667449]/20 px-3 py-1 rounded-full uppercase tracking-wider">
                             🟢 Lowest Bid - You are leading
                           </span>
                         ) : (
@@ -1151,13 +1203,13 @@ export default function DriverLoadsPage() {
           <div className="space-y-4">
             {/* Live Bid Feed */}
             {selectedBundle && bidsFeed.length > 0 && (
-              <section className="rounded-xl border border-stone-200 bg-white p-5 shadow-panel space-y-3">
+              <section className="rounded-xl border border-[#ded7c7] bg-[#fffdf8] p-5 shadow-panel space-y-3">
                 <div className="flex justify-between items-center">
-                  <h3 className="text-xs font-black text-soil uppercase tracking-wider flex items-center gap-1.5">
-                    <Clock size={14} className="text-soil animate-spin-slow" />
+                  <h3 className="text-xs font-black text-[#3f4b2d] uppercase tracking-wider flex items-center gap-1.5">
+                    <Clock size={14} className="text-[#3f4b2d] animate-spin-slow" />
                     Live Bids Feed
                   </h3>
-                  <span className="text-[10px] font-bold text-stone-400">
+                  <span className="text-[10px] font-bold text-[#969080]">
                     {auctionClosed ? "Closed" : `Timer: ${formatTimer(timeLeft)}`}
                   </span>
                 </div>
@@ -1166,19 +1218,19 @@ export default function DriverLoadsPage() {
                   {bidsFeed.map((bid, i) => (
                     <div key={i} className={`rounded-lg border p-2.5 flex justify-between items-center text-xs animate-fadeIn ${
                       bid.driverName.includes("(Your Quote)") 
-                        ? "bg-field/10 border-field/30 font-bold" 
-                        : "bg-stone-50 border-stone-100"
+                        ? "bg-[#667449]/10 border-[#667449]/30 font-bold" 
+                        : "bg-stone-50 border-[#ded7c7]"
                     }`}>
                       <div>
                         <div className="flex items-center gap-1">
                           <span className="font-bold text-stone-800">{bid.driverName}</span>
-                          <span className="text-[10px] text-stone-400 font-mono">({bid.vehicle})</span>
+                          <span className="text-[10px] text-[#969080] font-mono">({bid.vehicle})</span>
                         </div>
-                        <span className="text-[9px] text-stone-400">{bid.timestamp}</span>
+                        <span className="text-[9px] text-[#969080]">{bid.timestamp}</span>
                       </div>
                       <div className="text-right">
-                        <p className="font-black text-soil">₹{bid.amount.toLocaleString("en-IN")}</p>
-                        <p className="text-[9px] text-field font-bold">Rel: {bid.reliability}%</p>
+                        <p className="font-black text-[#3f4b2d]">₹{bid.amount.toLocaleString("en-IN")}</p>
+                        <p className="text-[9px] text-[#667449] font-bold">Rel: {bid.reliability}%</p>
                       </div>
                     </div>
                   ))}
@@ -1187,9 +1239,9 @@ export default function DriverLoadsPage() {
             )}
 
             {/* Notification Center */}
-            <section className="rounded-xl border border-stone-200 bg-white p-5 shadow-panel space-y-4">
-              <h3 className="text-xs font-black text-soil uppercase tracking-wider flex items-center gap-1.5">
-                <Bell size={15} className="text-soil" />
+            <section className="rounded-xl border border-[#ded7c7] bg-[#fffdf8] p-5 shadow-panel space-y-4">
+              <h3 className="text-xs font-black text-[#3f4b2d] uppercase tracking-wider flex items-center gap-1.5">
+                <Bell size={15} className="text-[#3f4b2d]" />
                 Notification Center
               </h3>
 
@@ -1213,10 +1265,10 @@ export default function DriverLoadsPage() {
                             </span>
                           )}
                         </strong>
-                        <span className="text-[9px] text-stone-400 font-mono flex-shrink-0">{notif.time}</span>
+                        <span className="text-[9px] text-[#969080] font-mono flex-shrink-0">{notif.time}</span>
                       </div>
-                      <p className="text-[11px] text-stone-700 mt-1 leading-relaxed">{notif.message}</p>
-                      <span className="text-[9px] text-stone-400 mt-1.5 block text-right font-semibold italic group-hover:text-soil transition-colors">Click to view →</span>
+                      <p className="text-[11px] text-[#302d25] mt-1 leading-relaxed">{notif.message}</p>
+                      <span className="text-[9px] text-[#969080] mt-1.5 block text-right font-semibold italic group-hover:text-[#3f4b2d] transition-colors">Click to view →</span>
                     </div>
                   );
                 })}
@@ -1229,24 +1281,24 @@ export default function DriverLoadsPage() {
       {/* Winner Celebration Modal */}
       {showWinModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/60 backdrop-blur-sm p-4">
-          <div className="w-full max-w-sm rounded-2xl border-2 border-soil bg-white p-6 shadow-2xl relative overflow-hidden text-center animate-fadeIn">
+          <div className="w-full max-w-sm rounded-2xl border-2 border-[#3f4b2d] bg-[#fffdf8] p-6 shadow-2xl relative overflow-hidden text-center animate-fadeIn">
             <div className="absolute inset-0 bg-gradient-to-b from-soil/5 to-white pointer-events-none" />
             
-            <CheckCircle className="mx-auto text-field mb-3 animate-bounce" size={44} />
-            <h3 className="text-xl font-black text-soil uppercase tracking-wide">🎉 CONGRATULATIONS</h3>
-            <p className="text-sm font-bold text-stone-700 mt-1">You Won The 1-Minute Auction Contract</p>
+            <CheckCircle className="mx-auto text-[#667449] mb-3 animate-bounce" size={44} />
+            <h3 className="text-xl font-black text-[#3f4b2d] uppercase tracking-wide">🎉 CONGRATULATIONS</h3>
+            <p className="text-sm font-bold text-[#302d25] mt-1">You Won The 1-Minute Auction Contract</p>
             
-            <div className="mt-5 rounded-xl bg-stone-50 border border-stone-150 p-4 space-y-2 text-xs font-mono text-left max-w-xs mx-auto">
+            <div className="mt-5 rounded-xl bg-stone-50 border border-[#ded7c7] p-4 space-y-2 text-xs font-mono text-left max-w-xs mx-auto">
               <div className="flex justify-between">
-                <span className="text-stone-400">Bundle ID:</span>
+                <span className="text-[#969080]">Bundle ID:</span>
                 <strong className="text-stone-800">#{selectedBundle?.id}</strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-stone-400">Final Contract Value:</span>
-                <strong className="text-field font-black">₹{winContractValue}</strong>
+                <span className="text-[#969080]">Final Contract Value:</span>
+                <strong className="text-[#667449] font-black">₹{winContractValue}</strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-stone-400">Pickup Time:</span>
+                <span className="text-[#969080]">Pickup Time:</span>
                 <strong className="text-stone-800">Tomorrow 7:00 AM</strong>
               </div>
             </div>
@@ -1257,13 +1309,13 @@ export default function DriverLoadsPage() {
                   setShowWinModal(false);
                   router.push("/driver/trip");
                 }}
-                className="w-full focus-ring bg-soil text-white py-2.5 text-xs font-bold rounded-lg hover:bg-soil/95 transition-all uppercase tracking-wider"
+                className="w-full focus-ring bg-[#3f4b2d] text-white py-2.5 text-xs font-bold rounded-lg hover:bg-[#3f4b2d]/95 transition-all uppercase tracking-wider"
               >
                 Go to Active Trip
               </button>
               <button
                 onClick={() => setShowWinModal(false)}
-                className="w-full focus-ring border border-stone-300 bg-white text-stone-600 py-2.5 text-xs font-bold rounded-lg hover:bg-stone-50 transition-all uppercase tracking-wider"
+                className="w-full focus-ring border border-stone-300 bg-[#fffdf8] text-[#6d685c] py-2.5 text-xs font-bold rounded-lg hover:bg-stone-50 transition-all uppercase tracking-wider"
               >
                 Dismiss
               </button>
@@ -1274,3 +1326,4 @@ export default function DriverLoadsPage() {
     </main>
   );
 }
+

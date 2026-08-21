@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bot, IndianRupee, Package, UsersRound, AlertTriangle, Edit2, X, PhoneCall, Laptop, Mic, FileText, Sparkles, Wand2, CheckCircle2 } from "lucide-react";
+import { Bot, IndianRupee, Package, UsersRound, AlertTriangle, Edit2, X, PhoneCall, Laptop, Mic, FileText, Sparkles, Wand2, CheckCircle2, RefreshCw } from "lucide-react";
 import { api } from "@/services/api";
 import { AuctionPanel } from "@/components/AuctionPanel";
 import { MetricCard } from "@/components/MetricCard";
@@ -114,6 +114,32 @@ export function AdminDashboard() {
       }
     } catch (err) {
       console.error("Error saving booking edit:", err);
+    }
+  }
+
+  async function handleRequestRebook() {
+    if (!editingOrder) return;
+    try {
+      await api.sendReorderRequest(editingOrder.id, editForm.farmerName, editForm.phone);
+      await api.updateBookingStatus(editingOrder.id, "Re-booking Requested");
+      
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      setTimelineEvents((prev) => [
+        {
+          id: `evt-${editingOrder.id}-rebook-${Date.now()}`,
+          time: timeStr,
+          title: "Re-booking Requested",
+          details: `Admin requested ${editForm.farmerName} to re-book order ${editingOrder.id}`,
+          status: "warning"
+        },
+        ...prev
+      ]);
+
+      setEditingOrder(null);
+      await loadSnapshot();
+    } catch (err) {
+      console.error("Error requesting re-booking:", err);
     }
   }
 
@@ -279,9 +305,19 @@ export function AdminDashboard() {
             <h2 className="text-lg font-bold text-soil">Booking Operations</h2>
             <p className="mt-1 text-xs text-stone-500">View, audit, and correct farmer transport requests from Web and Voice channels.</p>
           </div>
-          <span className="text-xs font-bold text-stone-650 bg-stone-100 px-3 py-1 rounded-full">
-            Total Bookings: {orders.length}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold text-stone-650 bg-stone-100 px-3 py-1 rounded-full">
+              Total Bookings: {orders.length}
+            </span>
+            <button
+              onClick={loadSnapshot}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-river/30 bg-river/5 px-3 py-1.5 text-xs font-bold text-river hover:bg-river/10 transition-colors"
+              title="Refresh bookings"
+            >
+              <RefreshCw size={12} />
+              Refresh
+            </button>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -662,14 +698,21 @@ export function AdminDashboard() {
                 <div className="flex gap-2">
                   <button
                     type="button"
+                    onClick={handleRequestRebook}
+                    className="rounded-lg border border-chilli text-chilli hover:bg-chilli/5 px-3.5 py-2 text-xs font-bold transition-all flex items-center gap-1.5"
+                  >
+                    <RefreshCw size={14} /> Ask Farmer to Re-book
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setEditingOrder(null)}
-                    className="rounded-lg border border-stone-300 px-4 py-2 text-xs font-bold text-stone-600 hover:bg-stone-50 transition-colors"
+                    className="rounded-lg border border-stone-300 px-3.5 py-2 text-xs font-bold text-stone-600 hover:bg-stone-50 transition-colors"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="rounded-lg bg-soil px-5 py-2 text-xs font-black text-white hover:bg-soil/95 transition-all shadow-sm flex items-center gap-1.5"
+                    className="rounded-lg bg-soil px-4 py-2 text-xs font-black text-white hover:bg-soil/95 transition-all shadow-sm flex items-center gap-1.5"
                   >
                     <CheckCircle2 size={14} /> Save & Resolve Issue
                   </button>

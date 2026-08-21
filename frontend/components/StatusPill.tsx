@@ -9,7 +9,8 @@ const toneByStatus: Record<OrderStatus | "Leading" | "Open" | "Accepted", string
   Cancelled: "bg-red-100 text-red-800",
   Leading: "bg-field/15 text-field",
   Open: "bg-stone-200 text-stone-700",
-  Accepted: "bg-chilli/15 text-chilli"
+  Accepted: "bg-chilli/15 text-chilli",
+  "Re-booking Requested": "bg-rose-100 text-rose-800"
 };
 
 export function StatusPill({ status }: { status: keyof typeof toneByStatus }) {

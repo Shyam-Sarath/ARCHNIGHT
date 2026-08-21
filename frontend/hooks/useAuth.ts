@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/services/supabase";
 import { useRouter } from "next/navigation";
+import { api } from "@/services/api";
 
 export function useAuth(requiredRole?: "farmer" | "driver" | "admin") {
   const [user, setUser] = useState<any>(null);
@@ -95,7 +96,11 @@ export function useAuth(requiredRole?: "farmer" | "driver" | "admin") {
           }
         }
 
-        setUser({ ...session.user, ...profile, ...roleProfile });
+        const authenticatedUser = { ...session.user, ...profile, ...roleProfile };
+        setUser(authenticatedUser);
+        if (authenticatedUser.role === "driver") {
+          api.syncDriver(authenticatedUser);
+        }
       } catch (err) {
         console.error("Auth check error:", err);
         if (requiredRole) {

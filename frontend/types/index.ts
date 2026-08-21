@@ -4,7 +4,8 @@ export type OrderStatus =
   | "Driver Assigned"
   | "In Transit"
   | "Completed"
-  | "Cancelled";
+  | "Cancelled"
+  | "Re-booking Requested";
 
 export type FarmerOrder = {
   id: string;
