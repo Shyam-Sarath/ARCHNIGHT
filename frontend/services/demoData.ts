@@ -12,7 +12,9 @@ export const farmerOrders: FarmerOrder[] = [
     destination: "Koyambedu Mandi",
     individualCost: 3400,
     sharedCost: 1450,
-    pickupTime: "Today, 5:30 PM"
+    pickupTime: "Today, 5:30 PM",
+    transcript: "Naan Arumugam. Melma gramathula irukken. En kitta 400 kilo thakkali irukku.",
+    source: "Voice Call"
   },
   {
     id: "KB1025",
@@ -25,7 +27,9 @@ export const farmerOrders: FarmerOrder[] = [
     destination: "Koyambedu Mandi",
     individualCost: 3100,
     sharedCost: 1320,
-    pickupTime: "Today, 5:45 PM"
+    pickupTime: "Today, 5:45 PM",
+    transcript: "Hello, I am Suresh from Athur village. I want to transport 350 kilograms of tomatoes.",
+    source: "Voice Call"
   },
   {
     id: "KB1026",
@@ -38,7 +42,9 @@ export const farmerOrders: FarmerOrder[] = [
     destination: "Koyambedu Mandi",
     individualCost: 2600,
     sharedCost: 1180,
-    pickupTime: "Today, 6:10 PM"
+    pickupTime: "Today, 6:10 PM",
+    transcript: "Main Ramesh hoon. Main Sevoor gaon se hoon. Mere paas 200 kilo baingan hai.",
+    source: "Voice Call"
   }
 ];
 

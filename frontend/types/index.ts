@@ -3,7 +3,9 @@ export type OrderStatus =
   | "Cluster Forming"
   | "Driver Assigned"
   | "In Transit"
-  | "Completed";
+  | "Completed"
+  | "Cancelled"
+  | "Re-booking Requested";
 
 export type FarmerOrder = {
   id: string;
@@ -19,16 +21,22 @@ export type FarmerOrder = {
   pickupTime: string;
   source?: string;
   language?: string;
+  transcript?: string;
   confidence?: Record<string, number> | null;
   reviewRequired?: boolean;
+  driverName?: string | null;
+  driverPhone?: string | null;
+  vehicleNumber?: string | null;
 };
 
 export type Driver = {
   id: string;
   name: string;
+  email?: string;
   phone: string;
   vehicleNumber: string;
   vehicleType: string;
+  loadCapacity?: number;
   licenseNumber: string;
   reliabilityScore: number;
 };

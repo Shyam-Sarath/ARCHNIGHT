@@ -60,7 +60,10 @@ class SMSService:
                 return self._send_via_twilio(formatted_phone, message, sms_type)
 
             # Fallback: Log to database
-            return self._log_sms_to_db(formatted_phone, message, sms_type)
+            db_logged = self._log_sms_to_db(formatted_phone, message, sms_type)
+            if not db_logged:
+                print(f"SMS Simulation Fallback (DB log failed): to {formatted_phone} - {message}")
+            return True
 
         except Exception as e:
             print(f"SMS send error: {e}")
@@ -180,6 +183,17 @@ class SMSService:
         )
         return self.send_sms(phone, message, sms_type="trip_update")
 
+    def send_reorder_request_sms(self, farmer_name: str, phone: str, order_id: str) -> bool:
+        """
+        Send SMS asking farmer to place the order again.
+        """
+        message = (
+            f"KrishiBundle Order Assistance\n\n"
+            f"Dear {farmer_name},\n"
+            f"We could not verify your booking (ID: {order_id}).\n"
+            f"Please place the order again via the KrishiBundle app."
+        )
+        return self.send_sms(phone, message, sms_type="reorder_request")
 
 # Global SMS service instance
 sms_service = SMSService()

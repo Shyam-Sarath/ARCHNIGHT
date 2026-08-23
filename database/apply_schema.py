@@ -8,11 +8,11 @@ def apply_schema():
     with open(schema_path, "r", encoding="utf-8") as f:
         sql = f.read()
 
-    host = "db.zufwhvweywjubyvbeeza.supabase.co"
+    host = "db.nsrzxamkqeunugowbezz.supabase.co"
     port = 5432
     database = "postgres"
     user = "postgres"
-    password = r"M45%/Dv*cbi%?93"
+    password = r"Aigitech@61"
 
     print(f"Connecting to database {database} at {host}...")
     try:
